@@ -49,6 +49,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     private LibraryDownloaderDialogBinding binding;
     private DependencyDownloadAdapter dependencyAdapter;
     private final List<DependencyDownloadItem> downloadItems = new ArrayList<>();
+    private final List<Artifact> downloadedArtifacts = new ArrayList<>();
     private ExecutorService downloadExecutor;
 
     private final Gson gson = new Gson();
@@ -253,6 +254,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
         binding.dependenciesRecyclerView.setVisibility(View.VISIBLE);
 
         setDownloadState(true);
+        downloadedArtifacts.clear();
 
         int minApi = 21;
         try {
@@ -352,6 +354,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                 @Override
                 public void onDownloadEnd(@NonNull Artifact dep) {
                     handler.post(() -> {
+                        downloadedArtifacts.add(dep);
                         updateDependencyState(dep, DependencyDownloadItem.DownloadState.COMPLETED);
                         updateOverallProgress();
                     });
@@ -399,16 +402,14 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                             var fileContent = FileUtil.readFile(localLibFile);
                             var enabledLibs = gson.fromJson(fileContent, Helper.TYPE_MAP_LIST);
                             enabledLibs.addAll(dependencies.stream()
-                                    .map(name -> createLibraryMap(name, dependencyName))
+                                    .map(name -> createLibraryMap(name, coordinateFor(name)))
                                     .toList());
                             FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
                         }
-                        String[] rootParts = parseDependencyCoordinate(dependencyName);
-                        if (rootParts != null) {
-                            for (String name : dependencies) {
-                                if (name.startsWith(rootParts[1] + "-v")) {
-                                    LocalLibrariesUtil.saveCoordinate(name, dependencyName);
-                                }
+                        for (String name : dependencies) {
+                            String coord = coordinateFor(name);
+                            if (coord != null) {
+                                LocalLibrariesUtil.saveCoordinate(name, coord);
                             }
                         }
                         if (replaceLibName != null) {
@@ -483,6 +484,19 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     private boolean isNetworkAvailable() {
         NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.getActiveNetwork());
         return capabilities != null && (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+    }
+
+    /**
+     * Mengembalikan coordinate "group:artifact:version" untuk nama folder library hasil download,
+     * atau null kalau nama itu tidak cocok dengan artifact yang didownload.
+     */
+    private String coordinateFor(String name) {
+        for (Artifact a : downloadedArtifacts) {
+            if (name.equals(a.getArtifactId() + "-v" + a.getVersion())) {
+                return a.getGroupId() + ":" + a.getArtifactId() + ":" + a.getVersion();
+            }
+        }
+        return null;
     }
 
     private void removeOldLibrary(String oldName) {
