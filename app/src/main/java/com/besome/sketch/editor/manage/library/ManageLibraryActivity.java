@@ -184,6 +184,7 @@ public class ManageLibraryActivity extends BaseAppCompatActivity implements View
     private void toMaterial3Activity() {
         Intent intent = new Intent(getApplicationContext(), Material3LibraryActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra("sc_id", sc_id);
         intent.putExtra("compat", compatLibraryBean);
         startActivityForResult(intent, REQUEST_CODE_MATERIAL3_ACTIVITY);
     }
