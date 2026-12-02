@@ -57,6 +57,7 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     private boolean notAssociatedWithProject;
     private String dependencyName;
     private String localLibFile;
+    private String replaceLibName;
     private OnLibraryDownloadedTask onLibraryDownloadedTask;
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
@@ -93,6 +94,8 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
         notAssociatedWithProject = getArguments().getBoolean("notAssociatedWithProject", false);
         buildSettings = (BuildSettings) getArguments().getSerializable("buildSettings");
         localLibFile = getArguments().getString("localLibFile");
+        replaceLibName = getArguments().getString("replaceLibName");
+        String autoCoordinate = getArguments().getString("autoCoordinate");
 
         binding.btnDownload.setOnClickListener(v -> initDownloadFlow());
 
@@ -109,6 +112,15 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
 
         connectivityManager = (ConnectivityManager) requireContext().getSystemService(Context.CONNECTIVITY_SERVICE);
         registerNetworkCallback();
+
+        if (autoCoordinate != null) {
+            String[] parts = parseDependencyCoordinate(autoCoordinate);
+            if (parts != null) {
+                binding.dependencyInput.setText(autoCoordinate);
+                dependencyName = parts[0] + ":" + parts[1] + ":" + parts[2];
+                binding.getRoot().post(() -> startDownloadProcess(parts[0], parts[1], parts[2]));
+            }
+        }
     }
 
     private void registerNetworkCallback() {
@@ -391,6 +403,17 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
                                     .toList());
                             FileUtil.writeFile(localLibFile, gson.toJson(enabledLibs));
                         }
+                        String[] rootParts = parseDependencyCoordinate(dependencyName);
+                        if (rootParts != null) {
+                            for (String name : dependencies) {
+                                if (name.startsWith(rootParts[1] + "-v")) {
+                                    LocalLibrariesUtil.saveCoordinate(name, dependencyName);
+                                }
+                            }
+                        }
+                        if (replaceLibName != null) {
+                            removeOldLibrary(replaceLibName);
+                        }
                         if (getActivity() == null) return;
                         dismissAllowingStateLoss();
                         if (onLibraryDownloadedTask != null) onLibraryDownloadedTask.invoke();
@@ -460,6 +483,15 @@ public class LibraryDownloaderDialogFragment extends BottomSheetDialogFragment {
     private boolean isNetworkAvailable() {
         NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.getActiveNetwork());
         return capabilities != null && (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+    }
+
+    private void removeOldLibrary(String oldName) {
+        if (!notAssociatedWithProject) {
+            var libs = gson.fromJson(FileUtil.readFile(localLibFile), Helper.TYPE_MAP_LIST);
+            libs.removeIf(lib -> oldName.equals(String.valueOf(lib.get("name"))));
+            FileUtil.writeFile(localLibFile, gson.toJson(libs));
+        }
+        LocalLibrariesUtil.deleteLocalLibrary(oldName);
     }
 
     public interface OnLibraryDownloadedTask {

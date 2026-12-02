@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 
 import a.a.a.MA;
@@ -56,6 +57,7 @@ public class ManageLocalLibraryActivity extends BaseAppCompatActivity {
     private BuildSettings buildSettings;
     private ManageLocallibrariesBinding binding;
     private String scId;
+    private final Map<String, String> updateAvailable = new ConcurrentHashMap<>();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -296,6 +298,7 @@ public class ManageLocalLibraryActivity extends BaseAppCompatActivity {
             adapter.setLocalLibraries(localLibraries);
             binding.noContentLayout.setVisibility(localLibraries.isEmpty() ? View.VISIBLE : View.GONE);
         });
+        checkForUpdatesAsync(localLibraries);
     }
 
     private boolean isUsedLibrary(String libraryName) {
@@ -307,6 +310,45 @@ public class ManageLocalLibraryActivity extends BaseAppCompatActivity {
             }
         }
         return false;
+    }
+
+    private void checkForUpdatesAsync(List<LocalLibrary> libraries) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            updateAvailable.clear();
+            for (LocalLibrary library : libraries) {
+                String latest = LibraryUpdateChecker.findUpdate(library.getName());
+                if (latest != null) {
+                    updateAvailable.put(library.getName(), latest);
+                }
+            }
+            runOnUiThread(() -> adapter.notifyDataSetChanged());
+        });
+    }
+
+    private void startLibraryUpdate(String oldName, String latestVersion) {
+        if (getSupportFragmentManager().findFragmentByTag("library_downloader_dialog") != null) {
+            return;
+        }
+        String[] coord = LibraryUpdateChecker.resolveCoordinate(oldName);
+        if (coord == null) {
+            SketchwareUtil.toast("Update tidak didukung untuk library ini");
+            return;
+        }
+
+        Bundle bundle = new Bundle();
+        bundle.putBoolean("notAssociatedWithProject", notAssociatedWithProject);
+        bundle.putSerializable("buildSettings", buildSettings);
+        bundle.putString("localLibFile", getLocalLibFile(scId).getAbsolutePath());
+        bundle.putString("autoCoordinate", coord[0] + ":" + coord[1] + ":" + latestVersion);
+        bundle.putString("replaceLibName", oldName);
+
+        LibraryDownloaderDialogFragment fragment = new LibraryDownloaderDialogFragment();
+        fragment.setArguments(bundle);
+        fragment.setOnLibraryDownloadedTask(() -> {
+            updateAvailable.remove(oldName);
+            runLoadLocalLibrariesTask();
+        });
+        fragment.show(getSupportFragmentManager(), "library_downloader_dialog");
     }
 
     public interface OnLocalLibrarySelectedStateChangedListener {
@@ -359,13 +401,18 @@ public class ManageLocalLibraryActivity extends BaseAppCompatActivity {
             var library = localLibraries.get(position);
 
             binding.libraryName.setText(library.getName());
-            binding.librarySize.setText(library.getSize());
+            String latestVersion = updateAvailable.get(library.getName());
+            binding.librarySize.setText(latestVersion == null
+                    ? library.getSize()
+                    : library.getSize() + "  ·  Update ke " + latestVersion);
             binding.libraryName.setSelected(true);
             bindSelectedState(binding.card, library);
 
             binding.card.setOnClickListener(v -> {
                 if (isSelectionModeEnabled) {
                     toggleLocalLibrary(binding.card, library, onLocalLibrarySelectedStateChangedListener);
+                } else if (updateAvailable.containsKey(library.getName())) {
+                    startLibraryUpdate(library.getName(), updateAvailable.get(library.getName()));
                 } else if (!notAssociatedWithProject) {
                     binding.materialSwitch.performClick();
                 }

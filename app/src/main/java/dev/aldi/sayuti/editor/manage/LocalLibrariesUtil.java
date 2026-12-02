@@ -79,6 +79,44 @@ public class LocalLibrariesUtil {
         writeFile(getLocalLibFile(scId).getAbsolutePath(), newContent);
     }
 
+    public static void saveCoordinate(String libName, String coordinate) {
+        writeFile(localLibsPath + libName + "/coordinate.txt", coordinate);
+    }
+
+    public static String readCoordinate(String libName) {
+        String path = localLibsPath + libName + "/coordinate.txt";
+        return isExistFile(path) ? readFile(path).trim() : null;
+    }
+
+    public static void deleteLocalLibrary(String libName) {
+        deleteFile(localLibsPath + libName);
+    }
+
+    public static Map<String, String> getKnownDependencies() {
+        Map<String, String> result = new HashMap<>();
+        File[] projects = new File(getExternalStorageDir().concat("/.sketchware/data/")).listFiles();
+        if (projects == null) return result;
+        for (File project : projects) {
+            File localLib = new File(project, "local_library");
+            if (!localLib.isFile()) continue;
+            try {
+                String content = readFile(localLib.getAbsolutePath());
+                if (content.isEmpty()) continue;
+                List<HashMap<String, Object>> libs = new Gson().fromJson(content, Helper.TYPE_MAP_LIST);
+                if (libs == null) continue;
+                for (HashMap<String, Object> lib : libs) {
+                    Object name = lib.get("name");
+                    Object dependency = lib.get("dependency");
+                    if (name != null && dependency != null) {
+                        result.put(name.toString(), dependency.toString());
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return result;
+    }
+
     public static HashMap<String, Object> createLibraryMap(String name, String dependency) {
         String configPath = localLibsPath + name + "/config";
         String resPath = localLibsPath + name + "/res";
