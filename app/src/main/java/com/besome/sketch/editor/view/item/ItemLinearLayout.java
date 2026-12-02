@@ -81,7 +81,7 @@ public class ItemLinearLayout extends LinearLayout implements ItemView, ScrollCo
             }
 
             if (var6 >= 0 && index >= var6) {
-                super.addView(child, index + 1);
+                super.addView(child, Math.min(index + 1, childCount));
             } else {
                 super.addView(child, index);
             }

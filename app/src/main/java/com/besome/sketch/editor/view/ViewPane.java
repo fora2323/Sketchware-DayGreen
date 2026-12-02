@@ -1096,7 +1096,7 @@ public class ViewPane extends RelativeLayout {
         if (rootLayout != null) {
             ViewGroup viewGroup = rootLayout.findViewWithTag(bean.parent);
             if (viewGroup != null) {
-                viewGroup.addView(view, bean.index);
+                viewGroup.addView(view, Math.min(Math.max(bean.index, -1), viewGroup.getChildCount()));
                 if (bean.parentType == ViewBean.VIEW_TYPE_LAYOUT_RELATIVE) {
                     updateRelativeParentViews(view, new InjectAttributeHandler(bean));
                 }
