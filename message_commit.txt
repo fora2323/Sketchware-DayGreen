@@ -1,15 +1,10 @@
-VERSION: v8.0.11-daygreen-release
-CODE_VERSION: 210
+VERSION: v8.0.12-daygreen-release
+CODE_VERSION: 214
 COMMIT_MESSAGE: Add new features and changes
-1: add change name component and more block
-2: changes to UI block logic
-3: UI changes DrawerDesign and list View Editor, and events and components
-4: animation adjustment on how many views gone and visible 
-5: add view hiden and zoom device preview in ViewEditor
+1: add new features update library 
 
 Fix Bugs And Crashes
 
-1: fix bug when entering LogiEditor menu (on how many devices does it occur)
-2: fix bug on edge to edge in event manager
-3: fix bug shrinking resource aapt_rules not found
-4: fix aapt path loader error when shrinking resource
+1: fix crash when open/save xml editor
+2: fix expressive theme not applying to xml styles
+3: fix crash when fast tap switching, add loop handle system
