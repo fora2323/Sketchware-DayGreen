@@ -56,7 +56,7 @@ public class ProjectData {
             }
             compat.useYn = useAppCompat ? "Y" : "N";
             libraryManager.b(compat);
-            libraryManager.k(); // simpan
+            libraryManager.l(); // simpan ke file project, backup dihapus
             jC.b(projectID).a(libraryManager);
             jC.a(projectID).a(jC.b(projectID));
             Log.i(TAG, "applyProjectTemplate: AppCompat useYn=" + compat.useYn);
