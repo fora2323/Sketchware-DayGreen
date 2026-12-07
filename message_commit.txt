@@ -1,10 +1,6 @@
-VERSION: v8.0.12-daygreen-release
+VERSION: v8.0.13-daygreen-release
 CODE_VERSION: 214
-COMMIT_MESSAGE: Add new features and changes
-1: add new features update library 
-
-Fix Bugs And Crashes
-
-1: fix crash when open/save xml editor
-2: fix expressive theme not applying to xml styles
-3: fix crash when fast tap switching, add loop handle system
+COMMIT_MESSAGE: Fix Bugs And Crashes
+1: fix back button in logic
+2: fix restore dialog appears when create new project
+3: fix aapt2 process when shrinking resource crash on android 14
