@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ fun MainGetStartedScreen(
     showGitCloneSheet: Boolean,
     editingProjectScId: String?,
     onCreateProject: () -> Unit,
+    onRestoreProject: () -> Unit,
     onDismissCreateProjectSheet: () -> Unit,
     onProjectSaved: (scId: String, isNew: Boolean) -> Unit,
     onOpenProjectsSheet: () -> Unit,
@@ -167,6 +169,13 @@ fun MainGetStartedScreen(
                                 containerColor = containerColor,
                                 contentColor = colors.onSurface,
                                 onClick = onCreateProject,
+                            )
+                            GetStartedActionCard(
+                                painter = rememberVectorPainter(Icons.Rounded.Restore),
+                                label = "Restore project",
+                                containerColor = containerColor,
+                                contentColor = colors.onSurface,
+                                onClick = onRestoreProject,
                             )
                             GetStartedActionCard(
                                 painter = rememberVectorPainter(Icons.Rounded.Folder),

@@ -13,12 +13,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -67,6 +69,18 @@ class MainActivity : BasePermissionAppCompatActivity() {
     private var showCreateProjectSheet by mutableStateOf(false)
     private var showGitCloneSheet by mutableStateOf(false)
     private var editingProjectScId by mutableStateOf<String?>(null)
+
+    private val pickSwbFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val fileName = getDisplayName(uri)
+        if (!fileName.lowercase().endsWith(".swb")) {
+            SketchwareUtil.toastError("Please select a .swb backup file")
+            return@registerForActivityResult
+        }
+        handleRestoreBackupUri(uri)
+    }
 
     override fun g(i: Int) {
         if (i == 9501) {
@@ -173,6 +187,13 @@ class MainActivity : BasePermissionAppCompatActivity() {
                         s()
                     }
                 },
+                onRestoreProject = {
+                    if (isStoragePermissionGranted()) {
+                        pickSwbFileLauncher.launch(arrayOf("*/*"))
+                    } else {
+                        s()
+                    }
+                },
                 onDismissCreateProjectSheet = {
                     showCreateProjectSheet = false
                     editingProjectScId = null
@@ -251,36 +272,56 @@ class MainActivity : BasePermissionAppCompatActivity() {
         if (Intent.ACTION_VIEW == intent.action) {
             val data = intent.data
             if (data != null) {
-                SingleCopyTask(this, object : SingleCopyTask.CallBackTask {
-                    override fun onCopyPreExecute() {}
-
-                    override fun onCopyProgressUpdate(progress: Int) {}
-
-                    override fun onCopyPostExecute(path: String, wasSuccessful: Boolean, reason: String) {
-                        if (wasSuccessful) {
-                            val manager = BackupRestoreManager(this@MainActivity, Runnable { refreshProjectsList() })
-                            if (BackupFactory.zipContainsFile(path, "local_libs")) {
-                                MaterialAlertDialogBuilder(this@MainActivity)
-                                    .setTitle("Warning")
-                                    .setMessage(BackupRestoreManager.getRestoreIntegratedLocalLibrariesMessage(false, -1, -1, null))
-                                    .setPositiveButton("Copy") { _, _ -> manager.doRestore(path, true) }
-                                    .setNegativeButton("Don't copy") { _, _ -> manager.doRestore(path, false) }
-                                    .setNeutralButton(R.string.common_word_cancel, null)
-                                    .show()
-                            } else {
-                                manager.doRestore(path, true)
-                            }
-                            intent.data = null
-                        } else {
-                            SketchwareUtil.toastError("Failed to copy backup file to temporary location: $reason", Toast.LENGTH_LONG)
-                        }
-                    }
-                }).copyFile(data)
+                handleRestoreBackupUri(data)
+                intent.data = null
             }
         }
 
         Configs.mainActivity = this
         DRSetup.startNow(this)
+    }
+
+    private fun getDisplayName(uri: Uri): String {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return uri.lastPathSegment ?: ""
+    }
+
+    private fun handleRestoreBackupUri(uri: Uri) {
+        SingleCopyTask(this, object : SingleCopyTask.CallBackTask {
+            override fun onCopyPreExecute() {}
+
+            override fun onCopyProgressUpdate(progress: Int) {}
+
+            override fun onCopyPostExecute(path: String, wasSuccessful: Boolean, reason: String) {
+                if (wasSuccessful) {
+                    val manager = BackupRestoreManager(this@MainActivity, Runnable { refreshProjectsList() })
+                    if (BackupFactory.zipContainsFile(path, "local_libs")) {
+                        MaterialAlertDialogBuilder(this@MainActivity)
+                            .setTitle("Warning")
+                            .setMessage(BackupRestoreManager.getRestoreIntegratedLocalLibrariesMessage(false, -1, -1, null))
+                            .setPositiveButton("Copy") { _, _ -> manager.doRestore(path, true) }
+                            .setNegativeButton("Don't copy") { _, _ -> manager.doRestore(path, false) }
+                            .setNeutralButton(R.string.common_word_cancel, null)
+                            .show()
+                    } else {
+                        manager.doRestore(path, true)
+                    }
+                } else {
+                    SketchwareUtil.toastError("Failed to copy backup file to temporary location: $reason", Toast.LENGTH_LONG)
+                }
+            }
+        }).copyFile(uri)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
