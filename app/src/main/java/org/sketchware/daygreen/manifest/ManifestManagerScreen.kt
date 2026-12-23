@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sketchware.daygreen.settings.isAppDarkTheme
@@ -391,20 +392,34 @@ fun ManifestManagerScreen(
         if (deletingName != null) {
             AlertDialog(
                 onDismissRequest = { activityToDelete = null },
-                title = { Text("Delete Activity") },
+                containerColor = cardColor,
+                titleContentColor = colors.onSurface,
+                textContentColor = colors.onSurfaceVariant,
+                shape = RoundedCornerShape(28.dp),
+                title = {
+                    Text(
+                        text = "Delete Activity",
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
                 text = { Text("Do you want to remove attributes for \"$deletingName\"?") },
                 confirmButton = {
-                    TextButton(
+                    Button(
                         onClick = {
                             activityToDelete = null
                             onDeleteActivity(deletingName)
                         },
+                        shape = RoundedCornerShape(50),
                     ) {
-                        Text("Delete", color = colors.error)
+                        Text("Delete")
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { activityToDelete = null }) {
+                    FilledTonalButton(
+                        onClick = { activityToDelete = null },
+                        shape = RoundedCornerShape(50),
+                    ) {
                         Text("Cancel")
                     }
                 },
@@ -463,9 +478,29 @@ private fun ActivityNameInputDialog(
     var value by remember(initialValue) { mutableStateOf(initialValue) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val colors = MaterialTheme.colorScheme
+    val dark = isAppDarkTheme()
+    val dialogContainer = colorResource(
+        if (dark) {
+            R.color.md_theme_dark_surface_container
+        } else {
+            R.color.md_theme_light_surface_container
+        }
+    )
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        containerColor = dialogContainer,
+        titleContentColor = colors.onSurface,
+        textContentColor = colors.onSurfaceVariant,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = title,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
@@ -484,14 +519,14 @@ private fun ActivityNameInputDialog(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = error!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = colors.error,
                         fontSize = 12.sp,
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     val trimmed = value.trim()
                     if (trimmed.isEmpty()) {
@@ -500,12 +535,16 @@ private fun ActivityNameInputDialog(
                         onSave(trimmed)
                     }
                 },
+                shape = RoundedCornerShape(50),
             ) {
                 Text("Save")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            FilledTonalButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50),
+            ) {
                 Text("Cancel")
             }
         },
