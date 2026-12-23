@@ -19,7 +19,6 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,7 +28,6 @@ import com.besome.sketch.design.DesignActivity
 import com.besome.sketch.editor.manage.library.ProjectComparator
 import com.besome.sketch.export.ExportProjectActivity
 import com.besome.sketch.lib.base.BasePermissionAppCompatActivity
-import com.besome.sketch.projects.MyProjectSettingActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -66,19 +64,8 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
     private var projects by mutableStateOf<List<MainProjectItem>>(emptyList())
     private var showProjectsSheet by mutableStateOf(false)
-
-    private val openProjectSettings = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data = result.data ?: return@registerForActivityResult
-            val scId = data.getStringExtra("sc_id") ?: return@registerForActivityResult
-            if (data.getBooleanExtra("is_new", false)) {
-                toDesignActivity(scId)
-            }
-            refreshProjectsList()
-        }
-    }
+    private var showCreateProjectSheet by mutableStateOf(false)
+    private var editingProjectScId by mutableStateOf<String?>(null)
 
     override fun g(i: Int) {
         if (i == 9501) {
@@ -162,6 +149,8 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
         if (savedInstanceState != null) {
             showProjectsSheet = savedInstanceState.getBoolean("show_projects_sheet", false)
+            showCreateProjectSheet = savedInstanceState.getBoolean("show_create_project_sheet", false)
+            editingProjectScId = savedInstanceState.getString("editing_project_sc_id")
         }
 
         backupRestoreManager = BackupRestoreManager(this, Runnable { refreshProjectsList() })
@@ -170,7 +159,28 @@ class MainActivity : BasePermissionAppCompatActivity() {
             MainGetStartedScreen(
                 projects = projects,
                 showProjectsSheet = showProjectsSheet,
-                onCreateProject = { toProjectSettingsActivity() },
+                showCreateProjectSheet = showCreateProjectSheet,
+                editingProjectScId = editingProjectScId,
+                onCreateProject = {
+                    if (isStoragePermissionGranted()) {
+                        editingProjectScId = null
+                        showCreateProjectSheet = true
+                    } else {
+                        s()
+                    }
+                },
+                onDismissCreateProjectSheet = {
+                    showCreateProjectSheet = false
+                    editingProjectScId = null
+                },
+                onProjectSaved = { scId, isNew ->
+                    showCreateProjectSheet = false
+                    editingProjectScId = null
+                    refreshProjectsList()
+                    if (isNew) {
+                        toDesignActivity(scId)
+                    }
+                },
                 onOpenProjectsSheet = {
                     if (isStoragePermissionGranted()) {
                         refreshProjectsList()
@@ -212,14 +222,8 @@ class MainActivity : BasePermissionAppCompatActivity() {
                     startActivity(intent)
                 },
                 onProjectSettings = { item ->
-                    val index = projects.indexOfFirst { it.scId == item.scId }.coerceAtLeast(0)
-                    val intent = Intent(this, MyProjectSettingActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        putExtra("sc_id", item.scId)
-                        putExtra("is_update", true)
-                        putExtra("index", index)
-                    }
-                    openProjectSettings.launch(intent)
+                    editingProjectScId = item.scId
+                    showCreateProjectSheet = true
                 },
                 onDeleteProject = { item -> RemoveCore.showDialogNow(this, item.scId) },
             )
@@ -271,6 +275,8 @@ class MainActivity : BasePermissionAppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("show_projects_sheet", showProjectsSheet)
+        outState.putBoolean("show_create_project_sheet", showCreateProjectSheet)
+        outState.putString("editing_project_sc_id", editingProjectScId)
     }
 
     override fun onResume() {
@@ -335,13 +341,6 @@ class MainActivity : BasePermissionAppCompatActivity() {
                 projects = items
             }
         }
-    }
-
-    private fun toProjectSettingsActivity() {
-        val intent = Intent(this, MyProjectSettingActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        openProjectSettings.launch(intent)
     }
 
     private fun toDesignActivity(scId: String) {

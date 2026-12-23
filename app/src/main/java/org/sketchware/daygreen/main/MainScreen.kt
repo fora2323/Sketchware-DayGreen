@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.sketchware.daygreen.main.dialogs.CreateProjectDialog
 import org.sketchware.daygreen.main.dialogs.MainProjectItem
 import org.sketchware.daygreen.main.dialogs.OpenProjectDialog
 import org.sketchware.daygreen.settings.isAppDarkTheme
@@ -50,7 +51,11 @@ import pro.sketchware.R
 fun MainGetStartedScreen(
     projects: List<MainProjectItem>,
     showProjectsSheet: Boolean,
+    showCreateProjectSheet: Boolean,
+    editingProjectScId: String?,
     onCreateProject: () -> Unit,
+    onDismissCreateProjectSheet: () -> Unit,
+    onProjectSaved: (scId: String, isNew: Boolean) -> Unit,
     onOpenProjectsSheet: () -> Unit,
     onDismissProjectsSheet: () -> Unit,
     onCloneGitRepository: () -> Unit,
@@ -186,6 +191,15 @@ fun MainGetStartedScreen(
                 onExportProject = onExportProject,
                 onProjectSettings = onProjectSettings,
                 onDeleteProject = onDeleteProject,
+            )
+        }
+
+        if (showCreateProjectSheet) {
+            CreateProjectDialog(
+                editingScId = editingProjectScId,
+                sheetColor = sheetColor,
+                onDismiss = onDismissCreateProjectSheet,
+                onSaved = onProjectSaved,
             )
         }
     }

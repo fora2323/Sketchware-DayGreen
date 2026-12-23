@@ -28,8 +28,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +82,7 @@ fun OpenProjectDialog(
     val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     var searchQuery by remember { mutableStateOf("") }
+    var selectedProject by remember { mutableStateOf<MainProjectItem?>(null) }
     val filteredProjects = remember(projects, searchQuery) {
         val query = searchQuery.trim().lowercase()
         if (query.isEmpty()) {
@@ -217,18 +216,28 @@ fun OpenProjectDialog(
                             titleColor = colors.onSurface,
                             subtitleColor = colors.onSurfaceVariant,
                             onClick = { onOpenProjectItem(project) },
-                            onTogglePin = { onTogglePinProject(project) },
-                            onClone = { onCloneProject(project) },
-                            onGit = { onGitProject(project) },
-                            onBackup = { onBackupProject(project) },
-                            onExport = { onExportProject(project) },
-                            onSettings = { onProjectSettings(project) },
-                            onDelete = { onDeleteProject(project) },
+                            onMoreClick = { selectedProject = project },
                         )
                     }
                 }
             }
         }
+    }
+
+    val activeProject = selectedProject
+    if (activeProject != null) {
+        ProjectOptionsDialog(
+            project = activeProject,
+            sheetColor = sheetColor,
+            onDismiss = { selectedProject = null },
+            onTogglePin = { onTogglePinProject(activeProject) },
+            onBackup = { onBackupProject(activeProject) },
+            onClone = { onCloneProject(activeProject) },
+            onGit = { onGitProject(activeProject) },
+            onExport = { onExportProject(activeProject) },
+            onSettings = { onProjectSettings(activeProject) },
+            onDelete = { onDeleteProject(activeProject) },
+        )
     }
 }
 
@@ -239,15 +248,8 @@ private fun ProjectSheetCard(
     titleColor: Color,
     subtitleColor: Color,
     onClick: () -> Unit,
-    onTogglePin: () -> Unit,
-    onClone: () -> Unit,
-    onGit: () -> Unit,
-    onBackup: () -> Unit,
-    onExport: () -> Unit,
-    onSettings: () -> Unit,
-    onDelete: () -> Unit,
+    onMoreClick: () -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val bitmap = remember(project.iconPath) {
         val path = project.iconPath
         if (!path.isNullOrEmpty() && File(path).exists()) {
@@ -329,68 +331,12 @@ private fun ProjectSheetCard(
                 )
             }
 
-            Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Options",
-                        tint = titleColor,
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(if (project.isPinned) "Unpin" else "Pin") },
-                        onClick = {
-                            menuExpanded = false
-                            onTogglePin()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Clone") },
-                        onClick = {
-                            menuExpanded = false
-                            onClone()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Git") },
-                        onClick = {
-                            menuExpanded = false
-                            onGit()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Backup") },
-                        onClick = {
-                            menuExpanded = false
-                            onBackup()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Export / Sign") },
-                        onClick = {
-                            menuExpanded = false
-                            onExport()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Settings") },
-                        onClick = {
-                            menuExpanded = false
-                            onSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Delete") },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
-                    )
-                }
+            IconButton(onClick = onMoreClick) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Options",
+                    tint = titleColor,
+                )
             }
         }
     }

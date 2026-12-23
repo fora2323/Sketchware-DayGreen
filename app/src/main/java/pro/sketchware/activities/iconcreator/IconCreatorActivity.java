@@ -25,7 +25,6 @@ import androidx.exifinterface.media.ExifInterface;
 
 import com.besome.sketch.lib.base.BaseAppCompatActivity;
 import com.besome.sketch.lib.ui.ColorPickerDialog;
-import com.besome.sketch.projects.MyProjectSettingActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -199,7 +198,7 @@ public class IconCreatorActivity extends BaseAppCompatActivity {
         binding.appIcoItems.setOnClickListener(v -> showCustomIconOptions());
 
         binding.save.setOnClickListener(v -> {
-            Intent intent = new Intent(getApplicationContext(), MyProjectSettingActivity.class);
+            Intent intent = new Intent();
             saveChanges();
             saveIconToRes();
             intent.putExtra("appIco", captureAppIco(binding.appIcoCard));
