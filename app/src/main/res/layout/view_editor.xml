@@ -131,6 +131,24 @@
                 android:text="+"
                 android:textColor="?colorOnSurfaceVariant"
                 android:textSize="18sp" />
+
+            <View
+                android:id="@+id/orientation_divider"
+                android:layout_width="1dp"
+                android:layout_height="20dp"
+                android:layout_marginHorizontal="2dp"
+                android:background="?colorOutlineVariant" />
+
+            <ImageView
+                android:id="@+id/btn_toggle_orientation"
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Toggle orientation"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_screen_portrait_grey600_24dp"
+                app:tint="?colorOnSurfaceVariant" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

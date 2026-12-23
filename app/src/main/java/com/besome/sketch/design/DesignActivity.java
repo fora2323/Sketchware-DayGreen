@@ -387,19 +387,25 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
         if (viewTabAdapter != null && projectFile != null) {
             boolean needsInit = !viewTabAdapter.isViewInitialized();
             if (viewDirty || needsInit || lastRefreshedProjectFile != projectFile) {
-                int orientation = projectFile.orientation;
-                if (orientation == ProjectFileBean.ORIENTATION_PORTRAIT) {
-                    xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_portrait_grey600_24dp);
-                } else if (orientation == ProjectFileBean.ORIENTATION_LANDSCAPE) {
-                    xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_landscape_grey600_24dp);
-                } else {
-                    xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_rotation_grey600_24dp);
-                }
+                updateOrientationIcon(projectFile.orientation);
                 viewTabAdapter.initialize(projectFile);
                 viewTabAdapter.n();
                 lastRefreshedProjectFile = projectFile;
                 viewDirty = false;
             }
+        }
+    }
+
+    public void updateOrientationIcon(int orientation) {
+        if (xmlLayoutOrientation == null) {
+            return;
+        }
+        if (orientation == ProjectFileBean.ORIENTATION_PORTRAIT) {
+            xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_portrait_grey600_24dp);
+        } else if (orientation == ProjectFileBean.ORIENTATION_LANDSCAPE) {
+            xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_landscape_grey600_24dp);
+        } else {
+            xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_rotation_grey600_24dp);
         }
     }
 

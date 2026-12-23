@@ -129,6 +129,8 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
     private View paletteDivider;
     private View paletteToggle;
     private TextView zoomText;
+    private View orientationDivider;
+    private ImageView btnToggleOrientation;
     private boolean isPaletteCollapsed = false;
     private float zoomPercent = 100f;
 
@@ -506,6 +508,52 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         requestLayout();
     }
 
+    private void togglePreviewOrientation() {
+        if (projectFileBean == null || projectFileBean.fileType != ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
+            return;
+        }
+        int nextOrientation = projectFileBean.orientation == ProjectFileBean.ORIENTATION_LANDSCAPE
+                ? ProjectFileBean.ORIENTATION_PORTRAIT
+                : ProjectFileBean.ORIENTATION_LANDSCAPE;
+        projectFileBean.orientation = nextOrientation;
+        if (a != null) {
+            ProjectFileBean stored = jC.b(a).b(projectFileBean.getXmlName());
+            if (stored != null) {
+                stored.orientation = nextOrientation;
+            }
+            jC.b(a).j();
+        }
+        updateOrientationButton();
+        if (getContext() instanceof com.besome.sketch.design.DesignActivity designActivity) {
+            designActivity.updateOrientationIcon(nextOrientation);
+        }
+        isLayoutChanged = true;
+        requestLayout();
+    }
+
+    private void updateOrientationButton() {
+        if (btnToggleOrientation == null || orientationDivider == null) {
+            return;
+        }
+        boolean isActivity = projectFileBean != null
+                && projectFileBean.fileType == ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY;
+        int visibility = isActivity ? View.VISIBLE : View.GONE;
+        orientationDivider.setVisibility(visibility);
+        btnToggleOrientation.setVisibility(visibility);
+        if (!isActivity) {
+            return;
+        }
+        int iconRes;
+        if (projectFileBean.orientation == ProjectFileBean.ORIENTATION_LANDSCAPE) {
+            iconRes = R.drawable.ic_screen_landscape_grey600_24dp;
+        } else if (projectFileBean.orientation == ProjectFileBean.ORIENTATION_PORTRAIT) {
+            iconRes = R.drawable.ic_screen_portrait_grey600_24dp;
+        } else {
+            iconRes = R.drawable.ic_screen_rotation_grey600_24dp;
+        }
+        btnToggleOrientation.setImageResource(iconRes);
+    }
+
     public void setFavoriteData(ArrayList<WidgetCollectionBean> arrayList) {
         clearCollectionWidget();
         for (WidgetCollectionBean next : arrayList) {
@@ -569,6 +617,9 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         zoomText = findViewById(R.id.text_zoom);
         findViewById(R.id.btn_zoom_out).setOnClickListener(v -> setZoom(zoomPercent - 10f));
         findViewById(R.id.btn_zoom_in).setOnClickListener(v -> setZoom(zoomPercent + 10f));
+        orientationDivider = findViewById(R.id.orientation_divider);
+        btnToggleOrientation = findViewById(R.id.btn_toggle_orientation);
+        btnToggleOrientation.setOnClickListener(v -> togglePreviewOrientation());
         updatePaletteToggle();
 
         dip = wB.a(context, 1.0f);
@@ -903,6 +954,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
             S = false;
             T = false;
         }
+        updateOrientationButton();
         isLayoutChanged = true;
     }
 
@@ -924,31 +976,40 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         bgStatus.setVisibility(T ? View.GONE : View.VISIBLE);
 
         viewPane.setVisibility(View.VISIBLE);
-        displayWidth = getResources().getDisplayMetrics().widthPixels;
-        displayHeight = getResources().getDisplayMetrics().heightPixels;
-        boolean isLandscapeMode = displayWidth > displayHeight;
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        boolean isProjectLandscape = projectFileBean != null
+                && projectFileBean.orientation == ProjectFileBean.ORIENTATION_LANDSCAPE;
+        int shortSide = Math.min(screenWidth, screenHeight);
+        int longSide = Math.max(screenWidth, screenHeight);
+        displayWidth = isProjectLandscape ? longSide : shortSide;
+        displayHeight = isProjectLandscape ? shortSide : longSide;
+        boolean isLandscapeMode = screenWidth > screenHeight;
         int var4 = (int) (dip * (!isLandscapeMode ? 12.0F : 24.0F));
         int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
         int statusBarHeight = GB.f(getContext());
         int toolBarHeight = GB.a(getContext());
         int paletteWidth = isPaletteCollapsed ? 0 : getResources().getDimensionPixelSize(R.dimen.view_palette_width) + (int) dip;
-        int var9 = displayWidth - paletteWidth;
-        int var8 = displayHeight - statusBarHeight - toolBarHeight - (int) (dip * 48.0F) - (int) (dip * 48.0F);
+        int availWidth = screenWidth - paletteWidth;
+        int availHeight = screenHeight - statusBarHeight - toolBarHeight - (int) (dip * 48.0F) - (int) (dip * 48.0F);
         if (screenType == 0 && da) {
             Log.d("ViewEditor", "hmmm");
-            var8 -= (int) (dip * 56.0F);
+            availHeight -= (int) (dip * 56.0F);
         }
 
-        float var11 = Math.min((float) var9 / (float) displayWidth, (float) var8 / (float) displayHeight);
-        float var3 = Math.min((float) (var9 - var4 * 2) / (float) displayWidth, (float) (var8 - var5 * 2) / (float) displayHeight) * zoomPercent / 100f;
+        float var11 = Math.min((float) availWidth / (float) displayWidth, (float) availHeight / (float) displayHeight);
+        float var3 = Math.min((float) (availWidth - var4 * 2) / (float) displayWidth, (float) (availHeight - var5 * 2) / (float) displayHeight) * zoomPercent / 100f;
 
         aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
         aa.setScaleX(var11);
         aa.setScaleY(var11);
-        aa.setX(-((int) ((displayWidth - displayWidth * var11) / 2.0F)));
-        aa.setY(-((int) ((displayHeight - displayHeight * var11) / 2.0F)));
-        int var10 = (int) ((var9 - displayWidth) / 2.0F);
-        int var13 = var5;
+        aa.setX((availWidth - displayWidth) / 2.0F);
+        aa.setY((availHeight - displayHeight) / 2.0F);
+        int var10 = (int) ((availWidth - displayWidth) / 2.0F);
+        int startY = isProjectLandscape
+                ? Math.max(var5, (availHeight - (int) (displayHeight * var3)) / 2)
+                : var5;
+        int var13 = startY;
         if (bgStatus.getVisibility() == View.VISIBLE) {
             bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
             bgStatus.setScaleX(var3);
@@ -956,11 +1017,11 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
             var11 = statusBarHeight;
             float var12 = var11 * var3;
             bgStatus.setX(var10);
-            bgStatus.setY(var5 - (int) ((var11 - var12) / 2.0F));
-            var13 = var5 + (int) var12;
+            bgStatus.setY(startY - (int) ((var11 - var12) / 2.0F));
+            var13 = startY + (int) var12;
         }
 
-        var8 = var13;
+        int var8 = var13;
         if (toolbar.getVisibility() == View.VISIBLE) {
             toolbar.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, toolBarHeight));
             toolbar.setScaleX(var3);
