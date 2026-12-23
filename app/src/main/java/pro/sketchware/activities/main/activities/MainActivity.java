@@ -46,6 +46,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Objects;
 
+import org.sketchware.daygreen.MainGetStartedBinder;
+import org.sketchware.daygreen.git.GitCloneDialogManager;
 import org.sketchware.daygreen.settings.activities.AppSettingsActivity;
 
 import a.a.a.DB;
@@ -73,6 +75,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
     private MainBinding binding;
 
     private boolean isFabMenuOpen = false;
+    private boolean showingProjectsList = false;
 
     private ProjectsFragment projectsFragment;
     private Fragment activeFragment;
@@ -206,6 +209,8 @@ public class MainActivity extends BasePermissionAppCompatActivity {
             public void handleOnBackPressed() {
                 if (isFabMenuOpen) {
                     closeFabMenu();
+                } else if (showingProjectsList) {
+                    showGetStarted();
                 } else {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
@@ -295,26 +300,71 @@ public class MainActivity extends BasePermissionAppCompatActivity {
             }
         }
 
-        // Restore State
+        setupGetStartedScreen();
+
         if (savedInstanceState != null) {
             projectsFragment = (ProjectsFragment) getSupportFragmentManager().findFragmentByTag(PROJECTS_FRAGMENT_TAG);
             currentNavItemId = savedInstanceState.getInt("selected_tab_id");
+            showingProjectsList = savedInstanceState.getBoolean("showing_projects_list", false);
             Fragment current = getFragmentForNavId(currentNavItemId);
 
             if (current instanceof ProjectsFragment) {
                 navigateToProjectsFragment();
             }
+            if (showingProjectsList) {
+                showProjectsList();
+            } else {
+                showGetStarted();
+            }
             return;
         }
 
-        // Initial Fragment
         navigateToProjectsFragment();
 
-        // Backup / Restore Manager Init
         backupRestoreManager = new BackupRestoreManager(this, projectsFragment);
 
         Configs.mainActivity = this;
         DRSetup.startNow(this);
+
+        showGetStarted();
+    }
+
+    private void setupGetStartedScreen() {
+        MainGetStartedBinder.bind(
+                binding.composeGetStarted,
+                () -> {
+                    if (projectsFragment != null) {
+                        projectsFragment.toProjectSettingsActivity();
+                    }
+                },
+                this::showProjectsList,
+                () -> GitCloneDialogManager.showCloneDialog(MainActivity.this, () -> {
+                    if (projectsFragment != null) {
+                        projectsFragment.refreshProjectsList();
+                    }
+                    showProjectsList();
+                }),
+                () -> startActivity(new Intent(this, AppSettingsActivity.class))
+        );
+    }
+
+    private void showGetStarted() {
+        showingProjectsList = false;
+        closeFabMenu();
+        clearSearchFocus();
+        binding.composeGetStarted.setVisibility(View.VISIBLE);
+        binding.appbar.setVisibility(View.GONE);
+        binding.container.setVisibility(View.GONE);
+        binding.fabMenuContainer.setVisibility(View.GONE);
+        binding.fabOverlay.setVisibility(View.GONE);
+    }
+
+    private void showProjectsList() {
+        showingProjectsList = true;
+        binding.composeGetStarted.setVisibility(View.GONE);
+        binding.appbar.setVisibility(View.VISIBLE);
+        binding.container.setVisibility(View.VISIBLE);
+        binding.fabMenuContainer.setVisibility(View.VISIBLE);
     }
 
     private int dp(float value) {
@@ -485,6 +535,7 @@ public class MainActivity extends BasePermissionAppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("selected_tab_id", currentNavItemId);
+        outState.putBoolean("showing_projects_list", showingProjectsList);
     }
 
     private void navigateToProjectsFragment() {
