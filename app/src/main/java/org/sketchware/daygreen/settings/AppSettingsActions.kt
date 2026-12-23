@@ -91,6 +91,106 @@ object AppSettingsActions {
         FilePickerDialogFragment(options, callback).show(activity.supportFragmentManager, "file_picker")
     }
 
+    fun handleWorkingDirectoryDocument(activity: AppCompatActivity, uri: Uri) {
+        val displayName = resolveDisplayName(activity, uri)
+        val resolvedPath = resolveLocalFilePath(activity, uri)
+        val filePathForEdit = resolvedPath ?: copyUriToTempFile(activity, uri, displayName)
+
+        MaterialAlertDialogBuilder(activity)
+            .setTitle("Select an action")
+            .setSingleChoiceItems(arrayOf("Edit", "Delete"), -1) { actionDialog, which ->
+                when (which) {
+                    0 -> {
+                        if (filePathForEdit != null) {
+                            val intent = Intent(activity.applicationContext, SrcCodeEditor::class.java)
+                            intent.putExtra("title", displayName)
+                            intent.putExtra("content", filePathForEdit)
+                            intent.putExtra("xml", "")
+                            activity.startActivity(intent)
+                        } else {
+                            SketchwareUtil.toastError("Unable to open selected file", Toast.LENGTH_SHORT)
+                        }
+                    }
+                    1 -> MaterialAlertDialogBuilder(activity)
+                        .setTitle("Delete file?")
+                        .setMessage("Are you sure you want to delete this file permanently? This cannot be undone.")
+                        .setPositiveButton(R.string.common_word_delete) { _, _ ->
+                            val deleted = try {
+                                android.provider.DocumentsContract.deleteDocument(activity.contentResolver, uri)
+                            } catch (_: Exception) {
+                                false
+                            }
+                            if (!deleted && resolvedPath != null) {
+                                FileUtil.deleteFile(resolvedPath)
+                            }
+                        }
+                        .setNegativeButton(R.string.common_word_cancel, null)
+                        .show()
+                }
+                actionDialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun resolveDisplayName(activity: AppCompatActivity, uri: Uri): String {
+        try {
+            activity.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return uri.lastPathSegment ?: "file"
+    }
+
+    private fun resolveLocalFilePath(activity: AppCompatActivity, uri: Uri): String? {
+        if (uri.scheme == "file") return uri.path
+        return try {
+            if (android.provider.DocumentsContract.isDocumentUri(activity, uri) &&
+                uri.authority == "com.android.externalstorage.documents"
+            ) {
+                val docId = android.provider.DocumentsContract.getDocumentId(uri)
+                val parts = docId.split(":")
+                if (parts.size >= 2 && parts[0].equals("primary", ignoreCase = true)) {
+                    val file = File(Environment.getExternalStorageDirectory(), parts[1])
+                    if (file.exists()) file.absolutePath else null
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun copyUriToTempFile(activity: AppCompatActivity, uri: Uri, displayName: String): String? {
+        return try {
+            val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val target = File(activity.cacheDir, safeName)
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return null
+            target.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun signApkFileDialog(activity: AppCompatActivity) {
         var isApkSelected = false
         val apkPathDialog = MaterialAlertDialogBuilder(activity)

@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
@@ -41,6 +42,14 @@ import pro.sketchware.activities.editor.component.ManageCustomComponentActivity
 import pro.sketchware.activities.settings.SettingsActivity
 
 class AppSettingsActivity : AppCompatActivity() {
+
+    private val openWorkingDirLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            AppSettingsActions.handleWorkingDirectoryDocument(this, uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,7 +124,7 @@ class AppSettingsActivity : AppCompatActivity() {
             startActivity(Intent(applicationContext, SdkManagerActivity::class.java))
         },
         SettingItem(Icons.Filled.FolderOpen, "Open working directory", "Open Sketchware Pro's directory and edit files in it") {
-            AppSettingsActions.openWorkingDirectory(this@AppSettingsActivity)
+            openWorkingDirLauncher.launch(arrayOf("*/*"))
         },
         SettingItem(Icons.Filled.VpnKey, "Create KeyStore", "Create a new KeyStore file to sign APKs") {
             startActivity(Intent(applicationContext, NewKeyStoreActivity::class.java))

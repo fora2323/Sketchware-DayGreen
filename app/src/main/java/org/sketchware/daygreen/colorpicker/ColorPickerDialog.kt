@@ -17,14 +17,14 @@ class ColorPickerDialog : PopupWindow {
 
     interface b {
         fun a(var1: Int)
-        fun a(var1: String, var2: Int)
+        fun a(var1: String?, var2: Int)
     }
 
-    interface materialColorAttr {
+    fun interface materialColorAttr {
         fun selectedMaterialColorAttr(attr: String, attrColor: Int)
     }
 
-    private val activity: Activity
+    private val activity: Activity?
     private val initialColor: Int
     private val allowTransparent: Boolean
     private val allowNone: Boolean
@@ -33,7 +33,7 @@ class ColorPickerDialog : PopupWindow {
     private var materialColorAttrCallback: materialColorAttr? = null
     private var hostDialog: ComponentDialog? = null
 
-    constructor(activity: Activity, initialColor: Int, isTransparentColor: Boolean, isNoneColor: Boolean) : super(activity) {
+    constructor(activity: Activity?, initialColor: Int, isTransparentColor: Boolean, isNoneColor: Boolean) : super(activity) {
         this.activity = activity
         this.initialColor = initialColor
         this.allowTransparent = isTransparentColor
@@ -41,7 +41,7 @@ class ColorPickerDialog : PopupWindow {
         this.scId = null
     }
 
-    constructor(activity: Activity, color: String?, isTransparentColor: Boolean, isNoneColor: Boolean, scId: String?) : super(activity) {
+    constructor(activity: Activity?, color: String?, isTransparentColor: Boolean, isNoneColor: Boolean, scId: String?) : super(activity) {
         this.activity = activity
         this.initialColor = parseInitialColor(color)
         this.allowTransparent = isTransparentColor
@@ -58,16 +58,17 @@ class ColorPickerDialog : PopupWindow {
     }
 
     override fun showAtLocation(parent: View?, gravity: Int, x: Int, y: Int) {
-        if (activity.isFinishing || activity.isDestroyed) return
+        val hostActivity = activity ?: return
+        if (hostActivity.isFinishing || hostActivity.isDestroyed) return
 
-        val dialog = ComponentDialog(activity, android.R.style.Theme_Translucent_NoTitleBar)
+        val dialog = ComponentDialog(hostActivity, android.R.style.Theme_Translucent_NoTitleBar)
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             WindowCompat.setDecorFitsSystemWindows(this, false)
         }
 
-        val composeView = ComposeView(activity).apply {
+        val composeView = ComposeView(hostActivity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setViewTreeLifecycleOwner(dialog)
             setViewTreeSavedStateRegistryOwner(dialog)
