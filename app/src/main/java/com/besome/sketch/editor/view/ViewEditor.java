@@ -3,6 +3,7 @@ package com.besome.sketch.editor.view;
 import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Handler;
@@ -128,6 +129,8 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
     private View layoutPalette;
     private View paletteDivider;
     private View paletteToggle;
+    private View zoomBar;
+    private View zoomBarContent;
     private TextView zoomText;
     private View orientationDivider;
     private ImageView btnToggleOrientation;
@@ -508,6 +511,38 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         requestLayout();
     }
 
+    private void updateZoomBarForOrientation(int orientation) {
+        if (zoomBar == null) {
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        boolean isLandscape = orientation == Configuration.ORIENTATION_LANDSCAPE;
+        RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) zoomBar.getLayoutParams();
+        if (isLandscape) {
+            lp.removeRule(RelativeLayout.CENTER_HORIZONTAL);
+            lp.addRule(RelativeLayout.ALIGN_PARENT_END);
+            lp.setMarginEnd((int) (12 * density));
+            lp.bottomMargin = (int) (8 * density);
+        } else {
+            lp.removeRule(RelativeLayout.ALIGN_PARENT_END);
+            lp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+            lp.setMarginEnd(0);
+            lp.bottomMargin = (int) (12 * density);
+        }
+        zoomBar.setLayoutParams(lp);
+        if (zoomBarContent != null) {
+            ViewGroup.LayoutParams contentLp = zoomBarContent.getLayoutParams();
+            contentLp.height = (int) ((isLandscape ? 36 : 40) * density);
+            zoomBarContent.setLayoutParams(contentLp);
+        }
+    }
+
+    @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updateZoomBarForOrientation(newConfig.orientation);
+    }
+
     private void togglePreviewOrientation() {
         if (projectFileBean == null || projectFileBean.fileType != ProjectFileBean.PROJECT_FILE_TYPE_ACTIVITY) {
             return;
@@ -614,6 +649,10 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         paletteDivider = findViewById(R.id.palette_divider);
         paletteToggle = findViewById(R.id.btn_toggle_palette);
         paletteToggle.setOnClickListener(v -> togglePalette());
+        zoomBar = findViewById(R.id.zoom_bar);
+        if (zoomBar instanceof ViewGroup zoomGroup && zoomGroup.getChildCount() > 0) {
+            zoomBarContent = zoomGroup.getChildAt(0);
+        }
         zoomText = findViewById(R.id.text_zoom);
         findViewById(R.id.btn_zoom_out).setOnClickListener(v -> setZoom(zoomPercent - 10f));
         findViewById(R.id.btn_zoom_in).setOnClickListener(v -> setZoom(zoomPercent + 10f));
@@ -621,6 +660,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         btnToggleOrientation = findViewById(R.id.btn_toggle_orientation);
         btnToggleOrientation.setOnClickListener(v -> togglePreviewOrientation());
         updatePaletteToggle();
+        updateZoomBarForOrientation(getResources().getConfiguration().orientation);
 
         dip = wB.a(context, 1.0f);
         defaultIconWidth = (int) (defaultIconWidth * dip);
