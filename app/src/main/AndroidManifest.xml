@@ -322,7 +322,8 @@
             android:configChanges="orientation|screenSize" />
         <activity
             android:name="org.sketchware.daygreen.manifest.activities.ManifestManagerActivity"
-            android:configChanges="orientation|screenSize" />
+            android:configChanges="orientation|screenSize"
+            android:theme="@style/Theme.DayGreen.Settings2027" />
         <activity
             android:name="mod.hilal.saif.activities.android_manifest.AndroidManifestInjectionDetails"
             android:configChanges="orientation|screenSize"

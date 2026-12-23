@@ -139,7 +139,6 @@ fun ManifestManagerScreen(
                     ) {
                         Button(
                             onClick = { showAddActivityDialog = true },
-                            enabled = manualEditEnabled,
                             shape = RoundedCornerShape(24.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -242,16 +241,14 @@ fun ManifestManagerScreen(
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = cardColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (manualEditEnabled) 1f else 0.6f),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             ManifestMenuRow(
                                 icon = Icons.Rounded.SettingsApplications,
                                 title = "Application",
                                 subtitle = "Default properties for the app",
-                                enabled = manualEditEnabled,
+                                enabled = true,
                                 onClick = onOpenApplication,
                             )
                             HorizontalDivider(
@@ -262,7 +259,7 @@ fun ManifestManagerScreen(
                                 icon = Icons.Rounded.VerifiedUser,
                                 title = "Permissions",
                                 subtitle = "Add custom Permissions to the app",
-                                enabled = manualEditEnabled,
+                                enabled = true,
                                 onClick = onOpenPermissions,
                             )
                             HorizontalDivider(
@@ -273,7 +270,7 @@ fun ManifestManagerScreen(
                                 icon = Icons.Rounded.Input,
                                 title = "Launcher Activity",
                                 subtitle = "Change the default Launcher Activity",
-                                enabled = manualEditEnabled,
+                                enabled = true,
                                 onClick = { showLauncherDialog = true },
                             )
                             HorizontalDivider(
@@ -284,7 +281,7 @@ fun ManifestManagerScreen(
                                 icon = Icons.Rounded.Fullscreen,
                                 title = "All Activities",
                                 subtitle = "Add attributes for all Activities",
-                                enabled = manualEditEnabled,
+                                enabled = true,
                                 onClick = onOpenAllActivities,
                             )
                             HorizontalDivider(
@@ -295,7 +292,7 @@ fun ManifestManagerScreen(
                                 icon = Icons.Rounded.Extension,
                                 title = "App Components",
                                 subtitle = "Add extra components",
-                                enabled = manualEditEnabled,
+                                enabled = true,
                                 onClick = onOpenAppComponents,
                             )
                         }
@@ -332,14 +329,12 @@ fun ManifestManagerScreen(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = cardColor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .alpha(if (manualEditEnabled) 1f else 0.6f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(enabled = manualEditEnabled) {
+                                    .clickable {
                                         onOpenActivityAttributes(activityName)
                                     }
                                     .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -353,7 +348,6 @@ fun ManifestManagerScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 IconButton(
-                                    enabled = manualEditEnabled,
                                     onClick = { activityToDelete = activityName },
                                 ) {
                                     Icon(
