@@ -40,8 +40,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -100,6 +103,26 @@ private val THEME_COLOR_LABELS = arrayOf(
 private val SDK_OPTIONS = listOf(
     "21", "22", "23", "24", "25", "26", "27", "28", "29",
     "30", "31", "32", "33", "34", "35", "36", "37",
+)
+
+private val SDK_LABELS = mapOf(
+    "21" to "21 (Android 5.0)",
+    "22" to "22 (Android 5.1)",
+    "23" to "23 (Android 6.0)",
+    "24" to "24 (Android 7.0)",
+    "25" to "25 (Android 7.1)",
+    "26" to "26 (Android 8.0)",
+    "27" to "27 (Android 8.1)",
+    "28" to "28 (Android 9.0)",
+    "29" to "29 (Android 10)",
+    "30" to "30 (Android 11)",
+    "31" to "31 (Android 12)",
+    "32" to "32 (Android 12L)",
+    "33" to "33 (Android 13)",
+    "34" to "34 (Android 14)",
+    "35" to "35 (Android 15)",
+    "36" to "36 (Android 16)",
+    "37" to "37 (Android 17)",
 )
 
 private val TEMPLATE_LABELS = listOf(
@@ -246,6 +269,7 @@ fun CreateProjectDialog(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
+        ApplyBottomSheetNavScrim()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -536,32 +560,29 @@ fun CreateProjectDialog(
 
             if (showAdvanced) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(
+                SdkPickerField(
+                    label = "Compile SDK version",
+                    selected = compileSdk.ifBlank { "None" },
+                    options = compileOptions.map { it.ifBlank { "None" } },
+                    onSelect = { compileSdk = if (it == "None") "" else it },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SdkPickerField(
-                        label = "Compile",
-                        selected = compileSdk.ifBlank { "None" },
-                        options = compileOptions.map { it.ifBlank { "None" } },
-                        onSelect = { compileSdk = if (it == "None") "" else it },
-                        modifier = Modifier.weight(1f),
-                    )
-                    SdkPickerField(
-                        label = "Min",
-                        selected = minSdk,
-                        options = SDK_OPTIONS,
-                        onSelect = { minSdk = it },
-                        modifier = Modifier.weight(1f),
-                    )
-                    SdkPickerField(
-                        label = "Target",
-                        selected = targetSdk,
-                        options = SDK_OPTIONS,
-                        onSelect = { targetSdk = it },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                SdkPickerField(
+                    label = "Minimum SDK version",
+                    selected = minSdk,
+                    options = SDK_OPTIONS,
+                    onSelect = { minSdk = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                SdkPickerField(
+                    label = "Target SDK version",
+                    selected = targetSdk,
+                    options = SDK_OPTIONS,
+                    onSelect = { targetSdk = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -693,6 +714,7 @@ fun CreateProjectDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SdkPickerField(
     label: String,
@@ -702,35 +724,31 @@ private fun SdkPickerField(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        Surface(
-            onClick = { expanded = true },
-            shape = RoundedCornerShape(12.dp),
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Text(
-                    text = label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                )
-                Text(
-                    text = selected,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        DropdownMenu(
+    val displayText = SDK_LABELS[selected] ?: selected
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = displayText,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = { Text(SDK_LABELS[option] ?: option) },
                     onClick = {
                         expanded = false
                         onSelect(option)

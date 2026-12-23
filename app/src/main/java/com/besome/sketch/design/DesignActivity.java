@@ -122,7 +122,7 @@ import mod.hey.studios.project.stringfog.StringfogHandler;
 import mod.hey.studios.activity.managers.aidl.ManageAidlActivity;
 import mod.hey.studios.util.Helper;
 import mod.hey.studios.util.SystemLogPrinter;
-import mod.hilal.saif.activities.android_manifest.AndroidManifestInjection;
+import org.sketchware.daygreen.manifest.activities.ManifestManagerActivity;
 import mod.hilal.saif.activities.tools.ConfigActivity;
 import mod.hilal.saif.util.ShizukuUtil;
 import mod.jbk.build.BuildProgressReceiver;
@@ -1313,7 +1313,7 @@ private String fixPackage(String code, String pkg) {
 
     void toAndroidManifestManager() {
         if (projectFile == null) return;
-        launchActivity(AndroidManifestInjection.class, null, new Pair<>("file_name", currentJavaFileName));
+        launchActivity(ManifestManagerActivity.class, null, new Pair<>("file_name", currentJavaFileName));
     }
 
     /**
