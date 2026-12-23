@@ -72,6 +72,28 @@
                 android:orientation="vertical"
                 android:layout_marginTop="1dp">
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btn_toggle_bottom_bar"
+                    android:layout_width="48dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="?colorSurfaceContainerHighest"
+                    app:cardCornerRadius="11dp"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Toggle bottom bar"
+                        android:padding="2dp"
+                        android:src="@drawable/keyboard_arrow_down_24px"
+                        app:tint="?colorOnSurfaceVariant" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <LinearLayout
                     android:id="@+id/progress_container"
                     android:layout_width="match_parent"

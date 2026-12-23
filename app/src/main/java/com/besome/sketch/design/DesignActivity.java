@@ -167,6 +167,9 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
     private DB t;
     private Menu bottomMenu;
     private PopupMenu bottomPopupMenu;
+    private View bottomBar;
+    private View bottomBarToggle;
+    private boolean isBottomBarCollapsed = false;
     private MaterialButton btnRun;
     private MaterialButton btnOptions;
     private ProjectFileBean projectFile;
@@ -406,6 +409,16 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_landscape_grey600_24dp);
         } else {
             xmlLayoutOrientation.setImageResource(R.drawable.ic_screen_rotation_grey600_24dp);
+        }
+    }
+
+    private void toggleBottomBar() {
+        isBottomBarCollapsed = !isBottomBarCollapsed;
+        if (bottomBar != null) {
+            bottomBar.setVisibility(isBottomBarCollapsed ? View.GONE : View.VISIBLE);
+        }
+        if (bottomBarToggle != null) {
+            bottomBarToggle.animate().rotation(isBottomBarCollapsed ? 180f : 0f).setDuration(150).start();
         }
     }
 
@@ -681,6 +694,10 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
 
         coordinatorLayout = findViewById(R.id.layout_coordinator);
         fileName = findViewById(R.id.file_name);
+
+        bottomBar = findViewById(R.id.bottom_bar);
+        bottomBarToggle = findViewById(R.id.btn_toggle_bottom_bar);
+        bottomBarToggle.setOnClickListener(v -> toggleBottomBar());
 
         findViewById(R.id.file_name_container).setOnClickListener(this);
 
