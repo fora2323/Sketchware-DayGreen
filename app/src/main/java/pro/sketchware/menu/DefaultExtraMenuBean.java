@@ -11,11 +11,12 @@ import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import extensions.fora2323.daygreen.listimport.IDAndroidxImport;
-import extensions.fora2323.daygreen.listimport.IDKotlinImport;
-import extensions.fora2323.daygreen.listimport.IDLegacyImport;
-import extensions.fora2323.daygreen.listimport.IDMixImport;
-import extensions.fora2323.daygreen.listimport.IDMaterialImport;
+import org.sketchware.daygreen.listimport.IDAndroidxImport;
+import org.sketchware.daygreen.listimport.IDKotlinImport;
+import org.sketchware.daygreen.listimport.IDLegacyImport;
+import org.sketchware.daygreen.listimport.IDMixImport;
+import org.sketchware.daygreen.listimport.IDMaterialImport;
+import org.sketchware.daygreen.listimport.LocalLibraryImportScanner;
 
 import a.a.a.Ss;
 import a.a.a.eC;
@@ -205,12 +206,15 @@ public class DefaultExtraMenuBean {
                 menus.addAll(Arrays.asList(uq.CODEVIEW_LANGUAGE));
             }
             case "import" -> {
-                title = "Select language";
-                menus.addAll(Arrays.asList(IDAndroidxImport.LIST));
-                menus.addAll(Arrays.asList(IDMaterialImport.LIST));
-                menus.addAll(Arrays.asList(IDKotlinImport.LIST));
-                menus.addAll(Arrays.asList(IDLegacyImport.LIST));
-                menus.addAll(Arrays.asList(IDMixImport.LIST));
+                title = "Select import";
+                java.util.LinkedHashSet<String> allImports = new java.util.LinkedHashSet<>();
+                allImports.addAll(LocalLibraryImportScanner.getProjectLibraryImports(sc_id));
+                allImports.addAll(Arrays.asList(IDAndroidxImport.LIST));
+                allImports.addAll(Arrays.asList(IDMaterialImport.LIST));
+                allImports.addAll(Arrays.asList(IDKotlinImport.LIST));
+                allImports.addAll(Arrays.asList(IDLegacyImport.LIST));
+                allImports.addAll(Arrays.asList(IDMixImport.LIST));
+                menus.addAll(allImports);
             }
             //end
         }

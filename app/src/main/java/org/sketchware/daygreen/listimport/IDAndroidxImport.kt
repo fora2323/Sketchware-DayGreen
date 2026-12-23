@@ -1,4 +1,4 @@
-package extensions.fora2323.daygreen.listimport
+package org.sketchware.daygreen.listimport
 
 object IDAndroidxImport {
     @JvmField

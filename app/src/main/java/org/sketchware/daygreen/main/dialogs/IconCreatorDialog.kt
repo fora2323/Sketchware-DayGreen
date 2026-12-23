@@ -1,0 +1,558 @@
+package org.sketchware.daygreen.main.dialogs
+
+import a.a.a.wq
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import org.sketchware.daygreen.settings.isAppDarkTheme
+import pro.sketchware.R
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.Executors
+
+data class IconCreatorResult(
+    val previewBitmap: Bitmap,
+    val isAdaptive: Boolean,
+)
+
+private val ICON_BG_COLORS = listOf(
+    0xFF25A778.toInt(),
+    0xFF1976D2.toInt(),
+    0xFF6200EE.toInt(),
+    0xFFD32F2F.toInt(),
+    0xFFF57C00.toInt(),
+    0xFF00796B.toInt(),
+    0xFF3F51B5.toInt(),
+    0xFFC2185B.toInt(),
+    0xFF9C6B00.toInt(),
+    0xFF263238.toInt(),
+)
+
+private val ICON_GLYPHS = listOf(
+    R.drawable.ic_mtrl_android,
+    R.drawable.ic_mtrl_code,
+    R.drawable.ic_mtrl_settings,
+    R.drawable.ic_mtrl_folder,
+    R.drawable.ic_mtrl_add,
+    R.drawable.ic_mtrl_version_control,
+    R.drawable.ic_sketchware_24,
+)
+
+private val MIPMAP_SIZES = listOf(
+    "mipmap-mdpi" to 48,
+    "mipmap-hdpi" to 72,
+    "mipmap-xhdpi" to 96,
+    "mipmap-xxhdpi" to 144,
+    "mipmap-xxxhdpi" to 192,
+)
+
+private val ADAPTIVE_SIZES = listOf(
+    "mipmap-mdpi" to 108,
+    "mipmap-hdpi" to 162,
+    "mipmap-xhdpi" to 216,
+    "mipmap-xxhdpi" to 324,
+    "mipmap-xxxhdpi" to 432,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IconCreatorDialog(
+    scId: String,
+    initialAdaptive: Boolean,
+    sheetColor: Color,
+    onDismiss: () -> Unit,
+    onApply: (IconCreatorResult) -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val dark = isAppDarkTheme()
+    val cardColor = colorResource(
+        if (dark) {
+            R.color.md_theme_dark_surface_container
+        } else {
+            R.color.md_theme_light_surface_container
+        }
+    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var bgColor by remember { mutableIntStateOf(ICON_BG_COLORS[0]) }
+    var selectedGlyph by remember { mutableIntStateOf(ICON_GLYPHS[0]) }
+    var selectedImageBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isAdaptive by remember { mutableStateOf(initialAdaptive) }
+    var shapeMode by remember { mutableIntStateOf(0) }
+    var iconScale by remember { mutableFloatStateOf(0.58f) }
+    var isGenerating by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    selectedImageBitmap = BitmapFactory.decodeStream(stream)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    val previewBitmap = remember(bgColor, selectedGlyph, selectedImageBitmap, shapeMode, iconScale) {
+        renderLauncherBitmap(
+            context = context,
+            sizePx = 192,
+            bgColor = bgColor,
+            glyphRes = selectedGlyph,
+            customImage = selectedImageBitmap,
+            shapeMode = shapeMode,
+            iconScale = iconScale,
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = { if (!isGenerating) onDismiss() },
+        sheetState = sheetState,
+        containerColor = sheetColor,
+        contentColor = colors.onSurface,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = "Icon Creator",
+                color = colors.onSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Customize mipmap and adaptive launcher icon",
+                color = colors.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Surface(
+                    modifier = Modifier.size(84.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardColor,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Image(
+                            bitmap = previewBitmap.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(72.dp),
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { imagePicker.launch("image/*") },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Pick image")
+                    }
+                    if (selectedImageBitmap != null) {
+                        OutlinedButton(
+                            onClick = { selectedImageBitmap = null },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Use icon glyph")
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Shape",
+                color = colors.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = shapeMode == 0,
+                    onClick = { shapeMode = 0 },
+                    label = { Text("Rounded") },
+                )
+                FilterChip(
+                    selected = shapeMode == 1,
+                    onClick = { shapeMode = 1 },
+                    label = { Text("Circle") },
+                )
+                FilterChip(
+                    selected = shapeMode == 2,
+                    onClick = { shapeMode = 2 },
+                    label = { Text("Square") },
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
+                text = "Background color",
+                color = colors.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ICON_BG_COLORS.forEach { colorInt ->
+                    val selected = bgColor == colorInt
+                    Surface(
+                        onClick = { bgColor = colorInt },
+                        shape = CircleShape,
+                        color = Color(colorInt),
+                        border = if (selected) BorderStroke(3.dp, colors.onSurface) else null,
+                        modifier = Modifier.size(34.dp),
+                    ) {}
+                }
+            }
+
+            if (selectedImageBitmap == null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "Icon glyph",
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ICON_GLYPHS.forEach { glyph ->
+                        val selected = selectedGlyph == glyph
+                        Surface(
+                            onClick = { selectedGlyph = glyph },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) colors.primaryContainer else cardColor,
+                            border = if (selected) BorderStroke(1.5.dp, colors.primary) else null,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(glyph),
+                                    contentDescription = null,
+                                    tint = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = "Foreground scale (${(iconScale * 100).toInt()}%)",
+                color = colors.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Slider(
+                value = iconScale,
+                onValueChange = { iconScale = it },
+                valueRange = 0.35f..0.95f,
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isAdaptive = !isAdaptive }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Adaptive icon",
+                        color = colors.onSurface,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = "Generate foreground, background, and monochrome mipmaps",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                }
+                Switch(
+                    checked = isAdaptive,
+                    onCheckedChange = { isAdaptive = it },
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = { if (!isGenerating) onDismiss() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("Cancel")
+                }
+                Button(
+                    enabled = !isGenerating,
+                    onClick = {
+                        isGenerating = true
+                        val chosenBg = bgColor
+                        val chosenGlyph = selectedGlyph
+                        val chosenImg = selectedImageBitmap
+                        val chosenShape = shapeMode
+                        val chosenScale = iconScale
+                        val chosenAdaptive = isAdaptive
+                        Executors.newSingleThreadExecutor().execute {
+                            val savedPreview = generateAndSaveTempIcons(
+                                context = context,
+                                scId = scId,
+                                bgColor = chosenBg,
+                                glyphRes = chosenGlyph,
+                                customImage = chosenImg,
+                                shapeMode = chosenShape,
+                                iconScale = chosenScale,
+                                isAdaptive = chosenAdaptive,
+                            )
+                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                isGenerating = false
+                                onApply(IconCreatorResult(savedPreview, chosenAdaptive))
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    if (isGenerating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = colors.onPrimary,
+                        )
+                    } else {
+                        Text("Apply")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun renderLauncherBitmap(
+    context: Context,
+    sizePx: Int,
+    bgColor: Int,
+    @DrawableRes glyphRes: Int,
+    customImage: Bitmap?,
+    shapeMode: Int,
+    iconScale: Float,
+): Bitmap {
+    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bgColor }
+    val rect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
+    when (shapeMode) {
+        1 -> canvas.drawOval(rect, paint)
+        2 -> canvas.drawRect(rect, paint)
+        else -> {
+            val radius = sizePx * 0.22f
+            canvas.drawRoundRect(rect, radius, radius, paint)
+        }
+    }
+    drawForeground(canvas, context, sizePx, glyphRes, customImage, iconScale, monochrome = false)
+    return bitmap
+}
+
+private fun renderAdaptiveForeground(
+    context: Context,
+    sizePx: Int,
+    @DrawableRes glyphRes: Int,
+    customImage: Bitmap?,
+    iconScale: Float,
+    monochrome: Boolean,
+): Bitmap {
+    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    drawForeground(canvas, context, sizePx, glyphRes, customImage, iconScale * 0.66f, monochrome)
+    return bitmap
+}
+
+private fun renderSolidBackground(sizePx: Int, bgColor: Int): Bitmap {
+    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    bitmap.eraseColor(bgColor)
+    return bitmap
+}
+
+private fun drawForeground(
+    canvas: Canvas,
+    context: Context,
+    sizePx: Int,
+    @DrawableRes glyphRes: Int,
+    customImage: Bitmap?,
+    scale: Float,
+    monochrome: Boolean,
+) {
+    val drawSize = (sizePx * scale).toInt().coerceAtLeast(1)
+    val left = (sizePx - drawSize) / 2
+    val top = (sizePx - drawSize) / 2
+    if (customImage != null) {
+        val dest = RectF(left.toFloat(), top.toFloat(), (left + drawSize).toFloat(), (top + drawSize).toFloat())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        if (monochrome) {
+            paint.colorFilter = PorterDuffColorFilter(android.graphics.Color.WHITE, PorterDuff.Mode.SRC_IN)
+        }
+        canvas.drawBitmap(customImage, null, dest, paint)
+    } else {
+        val drawable: Drawable = ContextCompat.getDrawable(context, glyphRes) ?: return
+        val mutated = drawable.mutate()
+        mutated.setTint(android.graphics.Color.WHITE)
+        mutated.setBounds(left, top, left + drawSize, top + drawSize)
+        mutated.draw(canvas)
+    }
+}
+
+private fun generateAndSaveTempIcons(
+    context: Context,
+    scId: String,
+    bgColor: Int,
+    @DrawableRes glyphRes: Int,
+    customImage: Bitmap?,
+    shapeMode: Int,
+    iconScale: Float,
+    isAdaptive: Boolean,
+): Bitmap {
+    val tempRoot = File(wq.e() + File.separator + scId + File.separator + "temp_icons")
+    if (tempRoot.exists()) {
+        tempRoot.deleteRecursively()
+    }
+    tempRoot.mkdirs()
+
+    for ((folder, size) in MIPMAP_SIZES) {
+        val dir = File(tempRoot, folder)
+        dir.mkdirs()
+        val launcher = renderLauncherBitmap(context, size, bgColor, glyphRes, customImage, shapeMode, iconScale)
+        savePng(launcher, File(dir, "ic_launcher.png"))
+    }
+
+    if (isAdaptive) {
+        for ((folder, size) in ADAPTIVE_SIZES) {
+            val dir = File(tempRoot, folder)
+            dir.mkdirs()
+            val fg = renderAdaptiveForeground(context, size, glyphRes, customImage, iconScale, monochrome = false)
+            val mono = renderAdaptiveForeground(context, size, glyphRes, customImage, iconScale, monochrome = true)
+            val bg = renderSolidBackground(size, bgColor)
+            savePng(fg, File(dir, "ic_launcher_foreground.png"))
+            savePng(mono, File(dir, "ic_launcher_monochrome.png"))
+            savePng(bg, File(dir, "ic_launcher_background.png"))
+        }
+    }
+
+    return renderLauncherBitmap(context, 192, bgColor, glyphRes, customImage, shapeMode, iconScale)
+}
+
+private fun savePng(bitmap: Bitmap, file: File) {
+    try {
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.flush()
+        }
+    } catch (_: Exception) {
+    }
+}

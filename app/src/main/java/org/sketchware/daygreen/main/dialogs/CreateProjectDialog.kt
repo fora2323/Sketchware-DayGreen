@@ -7,7 +7,10 @@ import a.a.a.oB
 import a.a.a.wq
 import a.a.a.yB
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.BottomSheetDefaults
@@ -56,6 +60,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.besome.sketch.projects.ThemeManager
 import extensions.anbui.daydream.project.ProjectApplication
+import extensions.anbui.daydream.project.ProjectData
 import mod.hey.studios.project.ProjectSettings
 import mod.hey.studios.util.ProjectFile
 import org.sketchware.daygreen.Config
@@ -70,6 +77,8 @@ import org.sketchware.daygreen.FileCheckUtils
 import org.sketchware.daygreen.settings.isAppDarkTheme
 import pro.sketchware.R
 import pro.sketchware.utility.FileUtil
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 private val THEME_COLOR_KEYS = arrayOf(
@@ -158,6 +167,8 @@ fun CreateProjectDialog(
         )
     }
     var showAdvanced by remember { mutableStateOf(false) }
+    var showIconCreator by remember { mutableStateOf(false) }
+    var selectedIconBitmap by remember(editingScId) { mutableStateOf<Bitmap?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
 
@@ -173,6 +184,12 @@ fun CreateProjectDialog(
             versionName = yB.c(metadata, "sc_ver_name").ifBlank { "1.0" }
             customIcon = yB.a(metadata, "custom_icon")
             isIconAdaptive = yB.a(metadata, "isIconAdaptive")
+            if (customIcon) {
+                val iconFile = File(wq.e() + File.separator + targetId, "icon.png")
+                if (iconFile.exists()) {
+                    selectedIconBitmap = BitmapFactory.decodeFile(iconFile.absolutePath)
+                }
+            }
             val loadedColors = themeColors.copyOf()
             for (i in THEME_COLOR_KEYS.indices) {
                 loadedColors[i] = yB.a(metadata, THEME_COLOR_KEYS[i], loadedColors[i])
@@ -255,6 +272,79 @@ fun CreateProjectDialog(
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            Surface(
+                onClick = { if (scId.isNotEmpty()) showIconCreator = true },
+                shape = RoundedCornerShape(16.dp),
+                color = cardColor,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (selectedIconBitmap != null) {
+                        Image(
+                            bitmap = selectedIconBitmap!!.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF9C6B00)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Android,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Project icon",
+                            color = colors.onSurface,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = when {
+                                !customIcon -> "Default icon · Tap to customize"
+                                isIconAdaptive -> "Adaptive icon (mipmap)"
+                                else -> "Standard icon (mipmap)"
+                            },
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    if (customIcon) {
+                        OutlinedButton(
+                            onClick = {
+                                customIcon = false
+                                isIconAdaptive = false
+                                selectedIconBitmap = null
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                        ) {
+                            Text("Reset", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedTextField(
                 value = appName,
@@ -548,6 +638,7 @@ fun CreateProjectDialog(
                                         versionName = trimmedVer,
                                         customIcon = customIcon,
                                         isIconAdaptive = isIconAdaptive,
+                                        iconBitmap = selectedIconBitmap,
                                         themeColors = finalColors,
                                         compileSdk = compileSdk,
                                         minSdk = minSdk,
@@ -584,6 +675,21 @@ fun CreateProjectDialog(
                 }
             }
         }
+    }
+
+    if (showIconCreator && scId.isNotEmpty()) {
+        IconCreatorDialog(
+            scId = scId,
+            initialAdaptive = isIconAdaptive,
+            sheetColor = sheetColor,
+            onDismiss = { showIconCreator = false },
+            onApply = { result ->
+                selectedIconBitmap = result.previewBitmap
+                isIconAdaptive = result.isAdaptive
+                customIcon = true
+                showIconCreator = false
+            },
+        )
     }
 }
 
@@ -669,6 +775,7 @@ private fun saveProjectData(
     versionName: String,
     customIcon: Boolean,
     isIconAdaptive: Boolean,
+    iconBitmap: Bitmap?,
     themeColors: IntArray,
     compileSdk: String,
     minSdk: String,
@@ -718,6 +825,43 @@ private fun saveProjectData(
     projectSettings.setValue(ProjectSettings.SETTING_PROJECT_TEMPLATE, selectedTemplate.toString())
 
     ProjectApplication.createApplicationFile(scId, packageName, appClassName)
+
+    if (!isEditing) {
+        ProjectData.setDataForFirstTimeProjectCreation(scId, enableViewBinding, minSdk == "24", selectedTemplate)
+    }
+
+    val iconRoot = wq.e() + File.separator + scId
+    val iconFile = File(iconRoot, "icon.png")
+    val mipmapsDir = File(iconRoot, "mipmaps")
+    val tempIconsDir = File(iconRoot, "temp_icons")
+
+    if (customIcon) {
+        if (iconBitmap != null) {
+            try {
+                File(iconRoot).mkdirs()
+                FileOutputStream(iconFile).use { out ->
+                    iconBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    out.flush()
+                }
+            } catch (_: Exception) {
+            }
+        }
+        if (tempIconsDir.exists()) {
+            try {
+                FileUtil.deleteFile(mipmapsDir.absolutePath + File.separator)
+                FileUtil.copyDirectory(tempIconsDir, mipmapsDir)
+                FileUtil.deleteFile(tempIconsDir.absolutePath + File.separator)
+            } catch (_: Exception) {
+            }
+        }
+    } else {
+        try {
+            if (iconFile.exists()) iconFile.delete()
+            if (mipmapsDir.exists()) FileUtil.deleteFile(mipmapsDir.absolutePath + File.separator)
+            if (tempIconsDir.exists()) FileUtil.deleteFile(tempIconsDir.absolutePath + File.separator)
+        } catch (_: Exception) {
+        }
+    }
 }
 
 private fun updateProjectResources(scId: String, appName: String, themeColors: IntArray) {

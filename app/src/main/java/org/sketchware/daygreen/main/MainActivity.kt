@@ -65,6 +65,7 @@ class MainActivity : BasePermissionAppCompatActivity() {
     private var projects by mutableStateOf<List<MainProjectItem>>(emptyList())
     private var showProjectsSheet by mutableStateOf(false)
     private var showCreateProjectSheet by mutableStateOf(false)
+    private var showGitCloneSheet by mutableStateOf(false)
     private var editingProjectScId by mutableStateOf<String?>(null)
 
     override fun g(i: Int) {
@@ -150,6 +151,7 @@ class MainActivity : BasePermissionAppCompatActivity() {
         if (savedInstanceState != null) {
             showProjectsSheet = savedInstanceState.getBoolean("show_projects_sheet", false)
             showCreateProjectSheet = savedInstanceState.getBoolean("show_create_project_sheet", false)
+            showGitCloneSheet = savedInstanceState.getBoolean("show_git_clone_sheet", false)
             editingProjectScId = savedInstanceState.getString("editing_project_sc_id")
         }
 
@@ -157,9 +159,11 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
         setContent {
             MainGetStartedScreen(
+                activity = this,
                 projects = projects,
                 showProjectsSheet = showProjectsSheet,
                 showCreateProjectSheet = showCreateProjectSheet,
+                showGitCloneSheet = showGitCloneSheet,
                 editingProjectScId = editingProjectScId,
                 onCreateProject = {
                     if (isStoragePermissionGranted()) {
@@ -191,10 +195,17 @@ class MainActivity : BasePermissionAppCompatActivity() {
                 },
                 onDismissProjectsSheet = { showProjectsSheet = false },
                 onCloneGitRepository = {
-                    GitCloneDialogManager.showCloneDialog(this) {
-                        refreshProjectsList()
-                        showProjectsSheet = true
+                    if (isStoragePermissionGranted()) {
+                        showGitCloneSheet = true
+                    } else {
+                        s()
                     }
+                },
+                onDismissGitCloneSheet = { showGitCloneSheet = false },
+                onGitCloned = { scId ->
+                    showGitCloneSheet = false
+                    refreshProjectsList()
+                    toDesignActivity(scId)
                 },
                 onPreferences = {
                     startActivity(Intent(this, AppSettingsActivity::class.java))
@@ -276,6 +287,7 @@ class MainActivity : BasePermissionAppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putBoolean("show_projects_sheet", showProjectsSheet)
         outState.putBoolean("show_create_project_sheet", showCreateProjectSheet)
+        outState.putBoolean("show_git_clone_sheet", showGitCloneSheet)
         outState.putString("editing_project_sc_id", editingProjectScId)
     }
 

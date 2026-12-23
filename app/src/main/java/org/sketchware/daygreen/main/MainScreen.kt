@@ -40,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.app.Activity
 import org.sketchware.daygreen.main.dialogs.CreateProjectDialog
+import org.sketchware.daygreen.main.dialogs.GitCloneDialog
 import org.sketchware.daygreen.main.dialogs.MainProjectItem
 import org.sketchware.daygreen.main.dialogs.OpenProjectDialog
 import org.sketchware.daygreen.settings.isAppDarkTheme
@@ -49,9 +51,11 @@ import pro.sketchware.R
 
 @Composable
 fun MainGetStartedScreen(
+    activity: Activity,
     projects: List<MainProjectItem>,
     showProjectsSheet: Boolean,
     showCreateProjectSheet: Boolean,
+    showGitCloneSheet: Boolean,
     editingProjectScId: String?,
     onCreateProject: () -> Unit,
     onDismissCreateProjectSheet: () -> Unit,
@@ -59,6 +63,8 @@ fun MainGetStartedScreen(
     onOpenProjectsSheet: () -> Unit,
     onDismissProjectsSheet: () -> Unit,
     onCloneGitRepository: () -> Unit,
+    onDismissGitCloneSheet: () -> Unit,
+    onGitCloned: (scId: String) -> Unit,
     onPreferences: () -> Unit,
     onOpenProjectItem: (MainProjectItem) -> Unit,
     onTogglePinProject: (MainProjectItem) -> Unit,
@@ -200,6 +206,15 @@ fun MainGetStartedScreen(
                 sheetColor = sheetColor,
                 onDismiss = onDismissCreateProjectSheet,
                 onSaved = onProjectSaved,
+            )
+        }
+
+        if (showGitCloneSheet) {
+            GitCloneDialog(
+                activity = activity,
+                sheetColor = sheetColor,
+                onDismiss = onDismissGitCloneSheet,
+                onCloned = onGitCloned,
             )
         }
     }

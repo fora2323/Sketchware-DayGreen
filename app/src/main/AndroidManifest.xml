@@ -99,11 +99,6 @@
             android:configChanges="orientation|screenSize"
             android:exported="false"
             android:theme="@style/DayDreamTheme" />
-        <activity
-            android:name=".activities.iconcreator.IconCreatorActivity"
-            android:exported="false"
-            android:label="@string/title_activity_icon_creator"
-            android:theme="@style/Theme.SketchwarePro" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
