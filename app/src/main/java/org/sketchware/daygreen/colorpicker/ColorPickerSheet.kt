@@ -2,6 +2,7 @@ package org.sketchware.daygreen.colorpicker
 
 import a.a.a.wq
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,9 +64,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.besome.sketch.editor.manage.library.material3.Material3LibraryManager
@@ -219,10 +223,12 @@ fun ComposeColorPickerSheet(
         }
         val hasColorsTab = !scId.isNullOrBlank()
         val hasThemesTab = !scId.isNullOrBlank() && isMaterial3Enabled && onAttrSelected != null
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState,
+            sheetMaxWidth = Dp.Unspecified,
             containerColor = sheetColor,
             contentColor = colors.onSurface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -233,24 +239,64 @@ fun ComposeColorPickerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(horizontal = if (isLandscape) 16.dp else 20.dp)
+                    .padding(bottom = if (isLandscape) 12.dp else 24.dp),
             ) {
-                Text(
-                    text = "Color Picker",
-                    color = colors.onSurface,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Text(
+                        text = "Color Picker",
+                        color = colors.onSurface,
+                        fontSize = if (isLandscape) 18.sp else 22.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (isLandscape) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                label = { Text("Picker") },
+                            )
+                            FilterChip(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                label = { Text("Presets") },
+                            )
+                            if (hasColorsTab) {
+                                FilterChip(
+                                    selected = selectedTab == 2,
+                                    onClick = { selectedTab = 2 },
+                                    label = { Text("Colors") },
+                                )
+                            }
+                            if (hasThemesTab) {
+                                FilterChip(
+                                    selected = selectedTab == 3,
+                                    onClick = { selectedTab = 3 },
+                                    label = { Text("Themes") },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (!isLandscape) {
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                     FilterChip(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -275,36 +321,20 @@ fun ComposeColorPickerSheet(
                             label = { Text("Themes") },
                         )
                     }
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
 
                 when (selectedTab) {
                     0 -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            SaturationValuePanel(
-                                hue = hue,
-                                saturation = saturation,
-                                value = value,
-                                onChange = { s, v ->
-                                    saturation = s
-                                    value = v
-                                },
-                            )
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
+                        val pickerControls: @Composable () -> Unit = {
                             HueBar(
                                 hue = hue,
                                 onHueChange = { hue = it },
                             )
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
 
                             Text(
                                 text = "Opacity (${(alpha * 100).toInt()}%)",
@@ -458,14 +488,70 @@ fun ComposeColorPickerSheet(
                                 }
                             }
                         }
+
+                        if (isLandscape) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    SaturationValuePanel(
+                                        hue = hue,
+                                        saturation = saturation,
+                                        value = value,
+                                        panelHeight = 160.dp,
+                                        onChange = { s, v ->
+                                            saturation = s
+                                            value = v
+                                        },
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(max = 172.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    pickerControls()
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                SaturationValuePanel(
+                                    hue = hue,
+                                    saturation = saturation,
+                                    value = value,
+                                    panelHeight = 200.dp,
+                                    onChange = { s, v ->
+                                        saturation = s
+                                        value = v
+                                    },
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                pickerControls()
+                            }
+                        }
                     }
 
                     1 -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(6),
+                            columns = GridCells.Fixed(if (isLandscape) 10 else 6),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(300.dp),
+                                .then(
+                                    if (isLandscape) Modifier.heightIn(max = 172.dp)
+                                    else Modifier.height(300.dp)
+                                ),
                             contentPadding = PaddingValues(vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -499,7 +585,10 @@ fun ComposeColorPickerSheet(
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(300.dp),
+                                .then(
+                                    if (isLandscape) Modifier.heightIn(max = 172.dp)
+                                    else Modifier.height(300.dp)
+                                ),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             if (projectColors.isEmpty()) {
@@ -568,7 +657,10 @@ fun ComposeColorPickerSheet(
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(300.dp),
+                                .then(
+                                    if (isLandscape) Modifier.heightIn(max = 172.dp)
+                                    else Modifier.height(300.dp)
+                                ),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(themeAttrs, key = { "attr_${it.name}" }) { entry ->
@@ -619,7 +711,7 @@ fun ComposeColorPickerSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(if (isLandscape) 10.dp else 16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -629,7 +721,7 @@ fun ComposeColorPickerSheet(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
+                            .height(if (isLandscape) 42.dp else 48.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) {
                         Text("Cancel")
@@ -638,7 +730,7 @@ fun ComposeColorPickerSheet(
                         onClick = { onColorSelected(currentColorInt, currentHex) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
+                            .height(if (isLandscape) 42.dp else 48.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) {
                         Text("Select")
@@ -654,13 +746,14 @@ private fun SaturationValuePanel(
     hue: Float,
     saturation: Float,
     value: Float,
+    panelHeight: Dp = 200.dp,
     onChange: (saturation: Float, value: Float) -> Unit,
 ) {
     val hueColor = Color.hsv(hue, 1f, 1f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(panelHeight)
             .clip(RoundedCornerShape(18.dp))
             .pointerInput(hue) {
                 detectTapGestures { offset ->

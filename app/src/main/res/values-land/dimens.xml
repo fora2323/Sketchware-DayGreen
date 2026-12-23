@@ -1,0 +1,9 @@
+<resources>
+    <dimen name="view_palette_width">132dp</dimen>
+    <dimen name="design_view_property_height">122dp</dimen>
+    <dimen name="design_view_property_header_height">30dp</dimen>
+    <dimen name="property_grid_item_size">56dp</dimen>
+    <dimen name="property_grid_icon_margin_bottom">3dp</dimen>
+    <dimen name="property_see_all_height">58dp</dimen>
+    <dimen name="property_group_item_height">26dp</dimen>
+</resources>

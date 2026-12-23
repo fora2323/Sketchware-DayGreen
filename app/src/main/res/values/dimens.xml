@@ -55,6 +55,12 @@
     
     <dimen name="dialog_action_size">100dp</dimen>
     <dimen name="view_palette_width">144dp</dimen>
+    <dimen name="design_view_property_height">170dp</dimen>
+    <dimen name="design_view_property_header_height">40dp</dimen>
+    <dimen name="property_grid_item_size">80dp</dimen>
+    <dimen name="property_grid_icon_margin_bottom">8dp</dimen>
+    <dimen name="property_see_all_height">82dp</dimen>
+    <dimen name="property_group_item_height">32dp</dimen>
     <!--atribut new 2026-->
     <dimen name="size_card_radius">20dp</dimen>
 </resources>

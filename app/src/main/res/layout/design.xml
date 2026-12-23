@@ -206,9 +206,9 @@
         <com.besome.sketch.editor.view.ViewProperty
             android:id="@+id/view_property"
             android:layout_width="match_parent"
-            android:layout_height="170dp"
+            android:layout_height="@dimen/design_view_property_height"
             android:layout_alignParentBottom="true"
-            android:translationY="170dp" />
+            android:translationY="@dimen/design_view_property_height" />
     </RelativeLayout>
 
     <com.besome.sketch.design.DesignDrawer
