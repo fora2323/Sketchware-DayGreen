@@ -111,9 +111,9 @@ public class ConfigActivity extends BaseAppCompatActivity {
     }
     
     public static List<String> getVisibleDesignTabs() {
-        String saved = DataStore.getInstance().getString(SETTING_VISIBLE_DESIGN_TABS, "view,event");
+        String saved = DataStore.getInstance().getString(SETTING_VISIBLE_DESIGN_TABS, "view,event,component,java,resource");
         if (saved == null || saved.trim().isEmpty()) {
-            return Arrays.asList("view", "event");
+            return Arrays.asList("view", "event", "component", "java", "resource");
         }
         List<String> validTabs = Arrays.asList("view", "event", "component", "java", "resource", "ai");
         List<String> result = new ArrayList<>();
@@ -123,7 +123,7 @@ public class ConfigActivity extends BaseAppCompatActivity {
             }
         }
         if (result.isEmpty()) {
-            return Arrays.asList("view", "event");
+            return Arrays.asList("view", "event", "component", "java", "resource");
         }
         return result;
     }
@@ -190,7 +190,7 @@ public class ConfigActivity extends BaseAppCompatActivity {
                     "/.sketchware/resources/block/My Block/palette.json";
             case SETTING_BLOCKMANAGER_DIRECTORY_BLOCK_FILE_PATH ->
                     "/.sketchware/resources/block/My Block/block.json";
-            case SETTING_VISIBLE_DESIGN_TABS -> "view,event";
+            case SETTING_VISIBLE_DESIGN_TABS -> "view,event,component,java,resource";
             default -> throw new IllegalArgumentException("Unknown key '" + key + "'!");
         };
     }
@@ -393,12 +393,6 @@ public class ConfigActivity extends BaseAppCompatActivity {
         appearanceCategory.setTitle(Helper.getResString(R.string.settings_appearance));
         preferences.add(appearanceCategory);
 
-        appearanceCategory.addLibraryItem(createPreference(R.drawable.ic_mtrl_palette, Helper.getResString(R.string.settings_appearance), Helper.getResString(R.string.settings_appearance_description), v -> {
-            Intent intent = new Intent(this, SettingsActivity.class);
-            intent.putExtra(SettingsActivity.FRAGMENT_TAG_EXTRA, SettingsActivity.SETTINGS_APPEARANCE_FRAGMENT);
-            startActivity(intent);
-        }), true);
-        
         appearanceCategory.addLibraryItem(createPreference(R.drawable.ic_language, "Change Language", "Change the display language of the app", v -> {
             LanguagePickerDialog.show(this);
         }), true);

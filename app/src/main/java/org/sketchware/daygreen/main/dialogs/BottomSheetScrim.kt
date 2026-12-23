@@ -11,7 +11,7 @@ import androidx.core.view.WindowCompat
 import org.sketchware.daygreen.settings.isAppDarkTheme
 
 @Composable
-internal fun ApplyBottomSheetNavScrim() {
+fun ApplyBottomSheetNavScrim() {
     val view = LocalView.current
     val dark = isAppDarkTheme()
     SideEffect {

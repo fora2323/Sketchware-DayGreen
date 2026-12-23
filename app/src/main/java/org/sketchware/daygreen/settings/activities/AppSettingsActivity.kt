@@ -22,8 +22,13 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.aldi.sayuti.editor.manage.ManageLocalLibraryActivity
 import mod.hey.studios.util.Helper
 import mod.hilal.saif.activities.tools.BlocksManager
@@ -36,12 +41,16 @@ import org.sketchware.daygreen.settings.activities.DonationActivity
 import org.sketchware.daygreen.settings.AppSettingsActions
 import org.sketchware.daygreen.settings.AppSettingsScreen
 import org.sketchware.daygreen.settings.SettingItem
+import org.sketchware.daygreen.settings.dialogs.AppearanceDialog
+import org.sketchware.daygreen.settings.sketchwareColorScheme
 
 import pro.sketchware.R
 import pro.sketchware.activities.editor.component.ManageCustomComponentActivity
 import pro.sketchware.activities.settings.SettingsActivity
 
 class AppSettingsActivity : AppCompatActivity() {
+
+    private var showAppearanceDialog by mutableStateOf(false)
 
     private val openWorkingDirLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -97,10 +106,15 @@ class AppSettingsActivity : AppCompatActivity() {
         )
 
         setContent {
-            AppSettingsScreen(
-                settings = buildSettings(),
-                onBack = { finish() },
-            )
+            MaterialTheme(colorScheme = sketchwareColorScheme()) {
+                AppSettingsScreen(
+                    settings = buildSettings(),
+                    onBack = { finish() },
+                )
+                if (showAppearanceDialog) {
+                    AppearanceDialog(onDismiss = { showAppearanceDialog = false })
+                }
+            }
         }
     }
 
@@ -111,6 +125,9 @@ class AppSettingsActivity : AppCompatActivity() {
     private fun buildSettings(): List<SettingItem> = listOf(
         SettingItem(Icons.Filled.Apps, "Application", "General applications settings") {
             startActivity(Intent(applicationContext, ConfigActivity::class.java))
+        },
+        SettingItem(Icons.Filled.Palette, "Appearance", "Change the Sketchware appearance") {
+            showAppearanceDialog = true
         },
         SettingItem(Icons.Filled.Extension, "Block manager", "Manage your own blocks to use in Logic Editor") {
             startActivity(Intent(applicationContext, BlocksManager::class.java))
