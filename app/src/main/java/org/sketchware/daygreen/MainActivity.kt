@@ -46,6 +46,7 @@ import mod.hey.studios.util.Helper
 import mod.tyron.backup.SingleCopyTask
 import org.sketchware.daygreen.git.GitCloneDialogManager
 import org.sketchware.daygreen.git.GitManager
+import org.sketchware.daygreen.main.dialogs.MainProjectItem
 import org.sketchware.daygreen.settings.activities.AppSettingsActivity
 import pro.sketchware.R
 import pro.sketchware.utility.DataResetter
