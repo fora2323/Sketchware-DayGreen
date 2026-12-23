@@ -101,6 +101,7 @@ private data class ThemeAttrEntry(
 private data class ProjectColorEntry(
     val name: String,
     val value: Int,
+    val nightValue: Int? = null,
 )
 
 private fun buildMaterial3Attrs(): List<ThemeAttrEntry> {
