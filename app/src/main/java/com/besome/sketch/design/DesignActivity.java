@@ -418,7 +418,7 @@ public class DesignActivity extends BaseAppCompatActivity implements View.OnClic
             bottomBar.setVisibility(isBottomBarCollapsed ? View.GONE : View.VISIBLE);
         }
         if (bottomBarToggle != null) {
-            bottomBarToggle.animate().rotation(isBottomBarCollapsed ? 180f : 0f).setDuration(150).start();
+            bottomBarToggle.setRotation(isBottomBarCollapsed ? 180f : 0f);
         }
     }
 

@@ -136,6 +136,8 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
     private ImageView btnToggleOrientation;
     private boolean isPaletteCollapsed = false;
     private float zoomPercent = 100f;
+    private int lastShapeWidth;
+    private int lastShapeHeight;
 
     public ViewEditor(Context context) {
         this(context, null);
@@ -280,7 +282,14 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
     @Override
     public void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
-        if (isLayoutChanged) a();
+        View shapeView = findViewById(R.id.shape);
+        int shapeW = shapeView != null ? shapeView.getWidth() : 0;
+        int shapeH = shapeView != null ? shapeView.getHeight() : 0;
+        if (isLayoutChanged || shapeW != lastShapeWidth || shapeH != lastShapeHeight) {
+            lastShapeWidth = shapeW;
+            lastShapeHeight = shapeH;
+            a();
+        }
     }
 
     @Override
@@ -1024,21 +1033,21 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         int longSide = Math.max(screenWidth, screenHeight);
         displayWidth = isProjectLandscape ? longSide : shortSide;
         displayHeight = isProjectLandscape ? shortSide : longSide;
-        boolean isLandscapeMode = screenWidth > screenHeight;
-        int var4 = (int) (dip * (!isLandscapeMode ? 12.0F : 24.0F));
-        int var5 = (int) (dip * (!isLandscapeMode ? 20.0F : 10.0F));
         int statusBarHeight = GB.f(getContext());
         int toolBarHeight = GB.a(getContext());
         int paletteWidth = isPaletteCollapsed ? 0 : getResources().getDimensionPixelSize(R.dimen.view_palette_width) + (int) dip;
-        int availWidth = screenWidth - paletteWidth;
-        int availHeight = screenHeight - statusBarHeight - toolBarHeight - (int) (dip * 48.0F) - (int) (dip * 48.0F);
-        if (screenType == 0 && da) {
+        View shapeView = findViewById(R.id.shape);
+        int availWidth = shapeView != null && shapeView.getWidth() > 0 ? shapeView.getWidth() : screenWidth - paletteWidth;
+        int availHeight = shapeView != null && shapeView.getHeight() > 0
+                ? shapeView.getHeight()
+                : screenHeight - statusBarHeight - toolBarHeight - (int) (dip * 48.0F) - (int) (dip * 48.0F);
+        if ((shapeView == null || shapeView.getHeight() <= 0) && screenType == 0 && da) {
             Log.d("ViewEditor", "hmmm");
             availHeight -= (int) (dip * 56.0F);
         }
 
         float var11 = Math.min((float) availWidth / (float) displayWidth, (float) availHeight / (float) displayHeight);
-        float var3 = Math.min((float) (availWidth - var4 * 2) / (float) displayWidth, (float) (availHeight - var5 * 2) / (float) displayHeight) * zoomPercent / 100f;
+        float var3 = var11 * zoomPercent / 100f;
 
         aa.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
         aa.setScaleX(var11);
@@ -1047,8 +1056,8 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         aa.setY((availHeight - displayHeight) / 2.0F);
         int var10 = (int) ((availWidth - displayWidth) / 2.0F);
         int startY = isProjectLandscape
-                ? Math.max(var5, (availHeight - (int) (displayHeight * var3)) / 2)
-                : var5;
+                ? Math.max(0, (availHeight - (int) (displayHeight * var3)) / 2)
+                : 0;
         int var13 = startY;
         if (bgStatus.getVisibility() == View.VISIBLE) {
             bgStatus.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, statusBarHeight));
@@ -1077,7 +1086,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
             var13 = displayHeight - statusBarHeight;
         }
 
-        var5 = var13;
+        int var5 = var13;
         if (toolbar.getVisibility() == View.VISIBLE) {
             var5 = var13 - toolBarHeight;
         }
