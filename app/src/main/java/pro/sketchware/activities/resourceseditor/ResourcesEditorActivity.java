@@ -137,6 +137,9 @@ public class ResourcesEditorActivity extends BaseAppCompatActivity {
         arrayFilePath = baseDir + "arrays.xml";
         dimensFilePath = baseDir + "dimens.xml";
 
+        if (variant == null || variant.isEmpty()) {
+            yq.ensureDefaultValuesFiles(getApplicationContext(), sc_id);
+        }
         setupViewPager();
         startBackgroundTask();
     }

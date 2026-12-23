@@ -807,6 +807,7 @@ private fun saveProjectData(
 
     if (!isEditing) {
         ProjectData.setDataForFirstTimeProjectCreation(scId, enableViewBinding, minSdk == "24", selectedTemplate)
+        a.a.a.yq.ensureDefaultValuesFiles(context, scId)
     }
 
     val iconRoot = wq.e() + File.separator + scId

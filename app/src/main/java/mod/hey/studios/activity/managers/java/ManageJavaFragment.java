@@ -32,6 +32,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import dev.pranav.filepicker.FilePickerCallback;
+import dev.pranav.filepicker.FilePickerDialogFragment;
+import dev.pranav.filepicker.FilePickerOptions;
+import dev.pranav.filepicker.SelectionMode;
 import mod.hey.studios.code.SrcCodeEditor;
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
@@ -160,8 +164,60 @@ public class ManageJavaFragment extends Fragment {
         }
     }
 
+    private boolean isSubFabExpanded = false;
+
     private void setupUI() {
-        binding.showOptionsButton.setOnClickListener(view -> showCreateDialog());
+        binding.showOptionsButton.setOnClickListener(view -> toggleSubFabs(!isSubFabExpanded));
+        binding.fabCreateNew.setOnClickListener(view -> {
+            toggleSubFabs(false);
+            showCreateDialog();
+        });
+        binding.fabImport.setOnClickListener(view -> {
+            toggleSubFabs(false);
+            showImportDialog();
+        });
+    }
+
+    private void toggleSubFabs(boolean expand) {
+        isSubFabExpanded = expand;
+        if (binding == null) return;
+        binding.subFabContainer.setVisibility(expand ? View.VISIBLE : View.GONE);
+        binding.showOptionsButton.setImageResource(expand ? R.drawable.ic_mtrl_close : R.drawable.ic_mtrl_add);
+    }
+
+    private void showImportDialog() {
+        FilePickerOptions options = new FilePickerOptions();
+        options.setSelectionMode(SelectionMode.FILE);
+        options.setExtensions(new String[]{"java", "kt"});
+        options.setMultipleSelection(true);
+        options.setTitle("Import Java/Kotlin");
+        FilePickerCallback callback = new FilePickerCallback() {
+            @Override
+            public void onFileSelected(@NonNull File file) {
+                importJavaFiles(java.util.Collections.singletonList(file));
+            }
+
+            @Override
+            public void onFilesSelected(@NonNull List<? extends File> files) {
+                importJavaFiles(files);
+            }
+        };
+        new FilePickerDialogFragment(options, callback).show(getChildFragmentManager(), "import_java_picker");
+    }
+
+    private void importJavaFiles(List<? extends File> files) {
+        if (files == null || files.isEmpty() || current_path == null) return;
+        int imported = 0;
+        for (File file : files) {
+            if (file == null || !file.exists() || !file.isFile()) continue;
+            String destPath = new File(current_path, file.getName()).getAbsolutePath();
+            FileUtil.copyFile(file.getAbsolutePath(), destPath);
+            imported++;
+        }
+        if (imported > 0) {
+            refresh();
+            SketchwareUtil.toast(imported == 1 ? "File imported successfully" : imported + " files imported successfully");
+        }
     }
 
     private String getCurrentPkgName() {

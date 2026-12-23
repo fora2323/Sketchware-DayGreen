@@ -1010,6 +1010,33 @@ public class yq {
         return "";
     }
 
+    public static void ensureDefaultValuesFiles(Context context, String scId) {
+        if (context == null || scId == null || scId.isEmpty()) return;
+        String baseDir = wq.b(scId) + "/files/resource/values/";
+        String stringsPath = baseDir + "strings.xml";
+        String colorsPath = baseDir + "colors.xml";
+        String stylesPath = baseDir + "styles.xml";
+        boolean needStrings = !FileUtil.isExistFile(stringsPath);
+        boolean needColors = !FileUtil.isExistFile(colorsPath);
+        boolean needStyles = !FileUtil.isExistFile(stylesPath);
+        if (!needStrings && !needColors && !needStyles) return;
+        try {
+            FileUtil.makeDir(baseDir);
+            yq generator = new yq(context.getApplicationContext(), scId);
+            generator.a(jC.c(scId), jC.b(scId), jC.a(scId));
+            if (needStrings) {
+                FileUtil.writeFile(stringsPath, generator.getXMLString());
+            }
+            if (needColors) {
+                FileUtil.writeFile(colorsPath, generator.getXMLColor());
+            }
+            if (needStyles) {
+                FileUtil.writeFile(stylesPath, generator.getXMLStyle());
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public String getXMLString() {
         String filePath = wq.b(sc_id) + "/files/resource/values/strings.xml";
         if (FileUtil.isExistFile(filePath) && exportingType == ExportType.SOURCE_CODE_VIEWING) {

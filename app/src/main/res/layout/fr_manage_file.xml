@@ -66,6 +66,34 @@
     <!-- FAB ADD BUTTON             -->
     <!-- ========================= -->
 
+    <LinearLayout
+        android:id="@+id/subFabContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@+id/showOptionsButton"
+        android:layout_alignParentEnd="true"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="4dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabImport"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="Import"
+            app:icon="@drawable/ic_mtrl_upload" />
+
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabCreateNew"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Create new"
+            app:icon="@drawable/ic_mtrl_add" />
+    </LinearLayout>
+
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/showOptionsButton"
         android:layout_width="wrap_content"

@@ -534,11 +534,11 @@ fun ComposeColorPickerSheet(
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(Color(entry.value)),
+                                            DualColorSwatch(
+                                                lightColor = Color(entry.value),
+                                                darkColor = entry.nightValue?.let { Color(it) },
+                                                borderColor = colors.outline.copy(alpha = 0.3f),
+                                                dividerColor = cardColor,
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
@@ -548,9 +548,13 @@ fun ComposeColorPickerSheet(
                                                 modifier = Modifier.weight(1f),
                                             )
                                             Text(
-                                                text = formatHexColor(entry.value),
+                                                text = if (entry.nightValue != null) {
+                                                    "${formatHexColor(entry.value)} / ${formatHexColor(entry.nightValue)}"
+                                                } else {
+                                                    formatHexColor(entry.value)
+                                                },
                                                 color = colors.onSurfaceVariant,
-                                                fontSize = 12.sp,
+                                                fontSize = 11.sp,
                                             )
                                         }
                                     }
@@ -577,11 +581,14 @@ fun ComposeColorPickerSheet(
                                             modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp),
                                         )
                                     }
-                                    val attrColor = remember(entry.name, context) {
-                                        resolveAttrPreviewColor(context, entry.name)
+                                    val attrPair = remember(entry.name, scId, context) {
+                                        resolveAttrPreviewColors(context, scId, entry.name)
                                     }
+                                    val lightColor = attrPair.first
+                                    val darkColor = attrPair.second
+                                    val selectedPreview = if (dark) darkColor ?: lightColor else lightColor ?: darkColor
                                     Surface(
-                                        onClick = { onAttrSelected?.invoke(entry.name, attrColor ?: currentColorInt) },
+                                        onClick = { onAttrSelected?.invoke(entry.name, selectedPreview ?: currentColorInt) },
                                         shape = RoundedCornerShape(14.dp),
                                         color = cardColor,
                                         modifier = Modifier.fillMaxWidth(),
@@ -590,11 +597,11 @@ fun ComposeColorPickerSheet(
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(Color(attrColor ?: currentColorInt)),
+                                            DualColorSwatch(
+                                                lightColor = Color(lightColor ?: currentColorInt),
+                                                darkColor = darkColor?.let { Color(it) },
+                                                borderColor = colors.outline.copy(alpha = 0.3f),
+                                                dividerColor = cardColor,
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
@@ -776,34 +783,104 @@ private fun saveCustomColorsList(colors: List<Int>) {
     CustomColorManager.saveCustomColors(encoded)
 }
 
+@Composable
+private fun DualColorSwatch(
+    lightColor: Color,
+    darkColor: Color?,
+    borderColor: Color,
+    dividerColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.size(28.dp),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, borderColor),
+        color = if (darkColor == null) lightColor else dividerColor,
+    ) {
+        if (darkColor != null) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(28.dp)
+                        .background(lightColor),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(28.dp)
+                        .background(dividerColor),
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(28.dp)
+                        .background(darkColor),
+                )
+            }
+        }
+    }
+}
+
 private fun loadProjectColors(context: Context, scId: String): List<ProjectColorEntry> {
     return try {
-        val manager = ColorsEditorManager()
+        val manager = ColorsEditorManager(scId)
         val colorsPath = wq.b(scId) + "/files/resource/values/colors.xml"
         val xmlContent = FileUtil.readFileIfExist(colorsPath)
         if (xmlContent.isNullOrBlank()) return emptyList()
+        val nightPath = wq.b(scId) + "/files/resource/values-night/colors.xml"
+        val nightXml = FileUtil.readFileIfExist(nightPath)
+        val nightMap = HashMap<String, Int>()
+        if (!nightXml.isNullOrBlank()) {
+            val nightList = ArrayList<ColorModel>()
+            manager.parseColorsXML(nightList, nightXml)
+            nightList.forEach { model ->
+                val name = model.colorName ?: return@forEach
+                val rawNight = manager.getColorValue(context.applicationContext, model.colorValue, 3, true)
+                val parsedNight = try {
+                    PropertiesUtil.parseColor(rawNight)
+                } catch (_: Exception) {
+                    null
+                }
+                if (parsedNight != null) {
+                    nightMap[name] = parsedNight
+                }
+            }
+        }
         val list = ArrayList<ColorModel>()
         manager.parseColorsXML(list, xmlContent)
         list.mapNotNull { model ->
             val name = model.colorName ?: return@mapNotNull null
-            val rawValue = manager.getColorValue(context.applicationContext, model.colorValue, 3)
+            val rawValue = manager.getColorValue(context.applicationContext, model.colorValue, 3, false)
             val parsed = try {
                 PropertiesUtil.parseColor(rawValue)
             } catch (_: Exception) {
                 return@mapNotNull null
             }
-            ProjectColorEntry(name = name, value = parsed)
+            ProjectColorEntry(name = name, value = parsed, nightValue = nightMap[name])
         }
     } catch (_: Exception) {
         emptyList()
     }
 }
 
-private fun resolveAttrPreviewColor(context: Context, attrName: String): Int? {
+private fun resolveAttrPreviewColors(context: Context, scId: String?, attrName: String): Pair<Int?, Int?> {
     return try {
-        val hex = ColorsEditorManager().getColorValue(context, "?attr/$attrName", 3)
-        PropertiesUtil.parseColor(hex)
+        val manager = if (scId.isNullOrBlank()) ColorsEditorManager() else ColorsEditorManager(scId)
+        val lightHex = manager.getColorValue(context, "?attr/$attrName", 3, false)
+        val darkHex = manager.getColorValue(context, "?attr/$attrName", 3, true)
+        val light = try {
+            PropertiesUtil.parseColor(lightHex)
+        } catch (_: Exception) {
+            null
+        }
+        val dark = try {
+            PropertiesUtil.parseColor(darkHex)
+        } catch (_: Exception) {
+            null
+        }
+        Pair(light, dark)
     } catch (_: Exception) {
-        null
+        Pair(null, null)
     }
 }

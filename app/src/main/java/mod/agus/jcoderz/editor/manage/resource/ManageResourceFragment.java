@@ -29,6 +29,11 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import a.a.a.yq;
+import dev.pranav.filepicker.FilePickerCallback;
+import dev.pranav.filepicker.FilePickerDialogFragment;
+import dev.pranav.filepicker.FilePickerOptions;
+import dev.pranav.filepicker.SelectionMode;
 import mod.bobur.VectorDrawableLoader;
 import mod.hey.studios.code.SrcCodeEditor;
 import mod.hey.studios.util.Helper;
@@ -134,6 +139,7 @@ public class ManageResourceFragment extends Fragment {
             FileUtil.makeDir(fpu.getPathResource(numProj) + "/menu");
             FileUtil.makeDir(fpu.getPathResource(numProj) + "/values");
         }
+        yq.ensureDefaultValuesFiles(requireContext(), numProj);
         temp = fpu.getPathResource(numProj);
         handleAdapter(temp);
     }
@@ -184,8 +190,63 @@ public class ManageResourceFragment extends Fragment {
         return temp != null && temp.equals(fpu.getPathResource(numProj));
     }
 
+    private boolean isSubFabExpanded = false;
+
     private void setupUI() {
-        binding.showOptionsButton.setOnClickListener(view -> createNewDialog(isInMainDirectory()));
+        binding.showOptionsButton.setOnClickListener(view -> toggleSubFabs(!isSubFabExpanded));
+        binding.fabCreateNew.setOnClickListener(view -> {
+            toggleSubFabs(false);
+            createNewDialog(isInMainDirectory());
+        });
+        binding.fabImport.setOnClickListener(view -> {
+            toggleSubFabs(false);
+            showImportDialog();
+        });
+    }
+
+    private void toggleSubFabs(boolean expand) {
+        isSubFabExpanded = expand;
+        if (binding == null) return;
+        binding.subFabContainer.setVisibility(expand ? View.VISIBLE : View.GONE);
+        binding.showOptionsButton.setImageResource(expand ? R.drawable.ic_mtrl_close : R.drawable.ic_mtrl_add);
+    }
+
+    private void showImportDialog() {
+        if (isInMainDirectory()) {
+            SketchwareUtil.toast("Open a resource folder first");
+            return;
+        }
+        FilePickerOptions options = new FilePickerOptions();
+        options.setSelectionMode(SelectionMode.FILE);
+        options.setMultipleSelection(true);
+        options.setTitle("Import resource");
+        FilePickerCallback callback = new FilePickerCallback() {
+            @Override
+            public void onFileSelected(@NonNull File file) {
+                importResourceFiles(Collections.singletonList(file));
+            }
+
+            @Override
+            public void onFilesSelected(@NonNull List<? extends File> files) {
+                importResourceFiles(files);
+            }
+        };
+        new FilePickerDialogFragment(options, callback).show(getChildFragmentManager(), "import_resource_picker");
+    }
+
+    private void importResourceFiles(List<? extends File> files) {
+        if (files == null || files.isEmpty() || temp == null) return;
+        int imported = 0;
+        for (File file : files) {
+            if (file == null || !file.exists() || !file.isFile()) continue;
+            String destPath = new File(temp, file.getName()).getAbsolutePath();
+            FileUtil.copyFile(file.getAbsolutePath(), destPath);
+            imported++;
+        }
+        if (imported > 0) {
+            handleAdapter(temp);
+            SketchwareUtil.toast(imported == 1 ? "File imported successfully" : imported + " files imported successfully");
+        }
     }
 
     @Override

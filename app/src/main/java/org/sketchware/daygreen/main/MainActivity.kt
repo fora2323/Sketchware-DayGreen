@@ -13,14 +13,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +32,10 @@ import com.besome.sketch.lib.base.BasePermissionAppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.analytics.FirebaseAnalytics
+import dev.pranav.filepicker.FilePickerCallback
+import dev.pranav.filepicker.FilePickerDialogFragment
+import dev.pranav.filepicker.FilePickerOptions
+import dev.pranav.filepicker.SelectionMode
 import extensions.anbui.daydream.activity.project.DayDreamBackupTool
 import extensions.anbui.daydream.configs.Configs
 import extensions.anbui.daydream.settings.DRSettings
@@ -73,18 +75,6 @@ class MainActivity : BasePermissionAppCompatActivity() {
     private var editingProjectScId by mutableStateOf<String?>(null)
     private var selectedTemplateId by mutableIntStateOf(1)
     private var selectedEnableNative by mutableStateOf(false)
-
-    private val pickSwbFileLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri == null) return@registerForActivityResult
-        val fileName = getDisplayName(uri)
-        if (!fileName.lowercase().endsWith(".swb")) {
-            SketchwareUtil.toastError("Please select a .swb backup file")
-            return@registerForActivityResult
-        }
-        handleRestoreBackupUri(uri)
-    }
 
     override fun g(i: Int) {
         if (i == 9501) {
@@ -209,7 +199,7 @@ class MainActivity : BasePermissionAppCompatActivity() {
                 },
                 onRestoreProject = {
                     if (isStoragePermissionGranted()) {
-                        pickSwbFileLauncher.launch(arrayOf("*/*"))
+                        showRestoreFilePicker()
                     } else {
                         s()
                     }
@@ -301,20 +291,38 @@ class MainActivity : BasePermissionAppCompatActivity() {
         DRSetup.startNow(this)
     }
 
-    private fun getDisplayName(uri: Uri): String {
-        try {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) {
-                        val name = cursor.getString(idx)
-                        if (!name.isNullOrBlank()) return name
-                    }
-                }
-            }
-        } catch (_: Exception) {
+    private fun showRestoreFilePicker() {
+        val options = FilePickerOptions().apply {
+            selectionMode = SelectionMode.FILE
+            extensions = arrayOf("swb")
+            title = "Restore project"
+            multipleSelection = false
         }
-        return uri.lastPathSegment ?: ""
+        val callback = object : FilePickerCallback() {
+            override fun onFileSelected(file: File) {
+                if (!file.name.lowercase().endsWith(".swb")) {
+                    SketchwareUtil.toastError("Please select a .swb backup file")
+                    return
+                }
+                handleRestoreBackupPath(file.absolutePath)
+            }
+        }
+        FilePickerDialogFragment(options, callback).show(supportFragmentManager, "restore_swb_picker")
+    }
+
+    private fun handleRestoreBackupPath(path: String) {
+        val manager = BackupRestoreManager(this@MainActivity, Runnable { refreshProjectsList() })
+        if (BackupFactory.zipContainsFile(path, "local_libs")) {
+            MaterialAlertDialogBuilder(this@MainActivity)
+                .setTitle("Warning")
+                .setMessage(BackupRestoreManager.getRestoreIntegratedLocalLibrariesMessage(false, -1, -1, null))
+                .setPositiveButton("Copy") { _, _ -> manager.doRestore(path, true) }
+                .setNegativeButton("Don't copy") { _, _ -> manager.doRestore(path, false) }
+                .setNeutralButton(R.string.common_word_cancel, null)
+                .show()
+        } else {
+            manager.doRestore(path, true)
+        }
     }
 
     private fun handleRestoreBackupUri(uri: Uri) {
@@ -325,18 +333,7 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
             override fun onCopyPostExecute(path: String, wasSuccessful: Boolean, reason: String) {
                 if (wasSuccessful) {
-                    val manager = BackupRestoreManager(this@MainActivity, Runnable { refreshProjectsList() })
-                    if (BackupFactory.zipContainsFile(path, "local_libs")) {
-                        MaterialAlertDialogBuilder(this@MainActivity)
-                            .setTitle("Warning")
-                            .setMessage(BackupRestoreManager.getRestoreIntegratedLocalLibrariesMessage(false, -1, -1, null))
-                            .setPositiveButton("Copy") { _, _ -> manager.doRestore(path, true) }
-                            .setNegativeButton("Don't copy") { _, _ -> manager.doRestore(path, false) }
-                            .setNeutralButton(R.string.common_word_cancel, null)
-                            .show()
-                    } else {
-                        manager.doRestore(path, true)
-                    }
+                    handleRestoreBackupPath(path)
                 } else {
                     SketchwareUtil.toastError("Failed to copy backup file to temporary location: $reason", Toast.LENGTH_LONG)
                 }
