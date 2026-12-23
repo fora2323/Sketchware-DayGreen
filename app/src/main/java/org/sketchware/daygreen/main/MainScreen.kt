@@ -1,4 +1,4 @@
-package org.sketchware.daygreen
+package org.sketchware.daygreen.main
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement

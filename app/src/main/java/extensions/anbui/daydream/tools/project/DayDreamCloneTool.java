@@ -12,7 +12,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import extensions.anbui.daydream.ui.DialogUtils;
 import pro.sketchware.R;
-import org.sketchware.daygreen.MainActivity;
+import org.sketchware.daygreen.main.MainActivity;
 
 public class DayDreamCloneTool {
 

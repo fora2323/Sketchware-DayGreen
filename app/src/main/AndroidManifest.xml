@@ -167,7 +167,7 @@
             android:theme="@style/Theme.SketchwarePro.SmallToolbar"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="org.sketchware.daygreen.MainActivity"
+            android:name="org.sketchware.daygreen.main.MainActivity"
             android:configChanges="orientation|screenSize"
             android:exported="true"
             android:theme="@style/Theme.SketchwarePro.Starting">

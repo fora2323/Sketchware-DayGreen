@@ -15,7 +15,7 @@ import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import pro.sketchware.R;
-import org.sketchware.daygreen.MainActivity;
+import org.sketchware.daygreen.main.MainActivity;
 
 public class FirebaseMessagingServiceImpl extends FirebaseMessagingService {
 
