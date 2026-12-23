@@ -126,7 +126,7 @@ class AppSettingsActivity : AppCompatActivity() {
         SettingItem(Icons.Filled.Apps, "Application", "General applications settings") {
             startActivity(Intent(applicationContext, ConfigActivity::class.java))
         },
-        SettingItem(Icons.Filled.Palette, "Appearance", "Change the Sketchware appearance") {
+        SettingItem(Icons.Filled.Palette, "Theme", "Change the Sketchware appearance") {
             showAppearanceDialog = true
         },
         SettingItem(Icons.Filled.Extension, "Block manager", "Manage your own blocks to use in Logic Editor") {
