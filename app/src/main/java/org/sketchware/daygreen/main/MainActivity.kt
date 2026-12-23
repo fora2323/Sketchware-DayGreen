@@ -22,6 +22,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
@@ -66,9 +67,12 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
     private var projects by mutableStateOf<List<MainProjectItem>>(emptyList())
     private var showProjectsSheet by mutableStateOf(false)
+    private var showTemplateSheet by mutableStateOf(false)
     private var showCreateProjectSheet by mutableStateOf(false)
     private var showGitCloneSheet by mutableStateOf(false)
     private var editingProjectScId by mutableStateOf<String?>(null)
+    private var selectedTemplateId by mutableIntStateOf(1)
+    private var selectedEnableNative by mutableStateOf(false)
 
     private val pickSwbFileLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -164,9 +168,12 @@ class MainActivity : BasePermissionAppCompatActivity() {
 
         if (savedInstanceState != null) {
             showProjectsSheet = savedInstanceState.getBoolean("show_projects_sheet", false)
+            showTemplateSheet = savedInstanceState.getBoolean("show_template_sheet", false)
             showCreateProjectSheet = savedInstanceState.getBoolean("show_create_project_sheet", false)
             showGitCloneSheet = savedInstanceState.getBoolean("show_git_clone_sheet", false)
             editingProjectScId = savedInstanceState.getString("editing_project_sc_id")
+            selectedTemplateId = savedInstanceState.getInt("selected_template_id", 1)
+            selectedEnableNative = savedInstanceState.getBoolean("selected_enable_native", false)
         }
 
         backupRestoreManager = BackupRestoreManager(this, Runnable { refreshProjectsList() })
@@ -176,16 +183,29 @@ class MainActivity : BasePermissionAppCompatActivity() {
                 activity = this,
                 projects = projects,
                 showProjectsSheet = showProjectsSheet,
+                showTemplateSheet = showTemplateSheet,
                 showCreateProjectSheet = showCreateProjectSheet,
                 showGitCloneSheet = showGitCloneSheet,
                 editingProjectScId = editingProjectScId,
+                selectedTemplateId = selectedTemplateId,
+                selectedEnableNative = selectedEnableNative,
                 onCreateProject = {
                     if (isStoragePermissionGranted()) {
                         editingProjectScId = null
-                        showCreateProjectSheet = true
+                        showTemplateSheet = true
                     } else {
                         s()
                     }
+                },
+                onDismissTemplateSheet = {
+                    showTemplateSheet = false
+                },
+                onTemplateSelected = { template ->
+                    showTemplateSheet = false
+                    editingProjectScId = null
+                    selectedTemplateId = template.templateId
+                    selectedEnableNative = template.enableNative
+                    showCreateProjectSheet = true
                 },
                 onRestoreProject = {
                     if (isStoragePermissionGranted()) {
@@ -327,9 +347,12 @@ class MainActivity : BasePermissionAppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("show_projects_sheet", showProjectsSheet)
+        outState.putBoolean("show_template_sheet", showTemplateSheet)
         outState.putBoolean("show_create_project_sheet", showCreateProjectSheet)
         outState.putBoolean("show_git_clone_sheet", showGitCloneSheet)
         outState.putString("editing_project_sc_id", editingProjectScId)
+        outState.putInt("selected_template_id", selectedTemplateId)
+        outState.putBoolean("selected_enable_native", selectedEnableNative)
     }
 
     override fun onResume() {

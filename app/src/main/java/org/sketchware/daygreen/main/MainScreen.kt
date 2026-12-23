@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.sp
 import android.app.Activity
 import android.os.Build
 import androidx.compose.runtime.remember
+import org.sketchware.daygreen.main.dialogs.ChooseTemplateDialog
 import org.sketchware.daygreen.main.dialogs.CreateProjectDialog
 import org.sketchware.daygreen.main.dialogs.GitCloneDialog
 import org.sketchware.daygreen.main.dialogs.MainProjectItem
 import org.sketchware.daygreen.main.dialogs.OpenProjectDialog
+import org.sketchware.daygreen.main.dialogs.ProjectTemplateOption
 import org.sketchware.daygreen.settings.isAppDarkTheme
 import org.sketchware.daygreen.settings.sketchwareColorScheme
 import pro.sketchware.R
@@ -57,10 +59,15 @@ fun MainGetStartedScreen(
     activity: Activity,
     projects: List<MainProjectItem>,
     showProjectsSheet: Boolean,
+    showTemplateSheet: Boolean,
     showCreateProjectSheet: Boolean,
     showGitCloneSheet: Boolean,
     editingProjectScId: String?,
+    selectedTemplateId: Int,
+    selectedEnableNative: Boolean,
     onCreateProject: () -> Unit,
+    onDismissTemplateSheet: () -> Unit,
+    onTemplateSelected: (ProjectTemplateOption) -> Unit,
     onRestoreProject: () -> Unit,
     onDismissCreateProjectSheet: () -> Unit,
     onProjectSaved: (scId: String, isNew: Boolean) -> Unit,
@@ -230,10 +237,20 @@ fun MainGetStartedScreen(
             )
         }
 
+        if (showTemplateSheet) {
+            ChooseTemplateDialog(
+                sheetColor = sheetColor,
+                onDismiss = onDismissTemplateSheet,
+                onTemplateSelected = onTemplateSelected,
+            )
+        }
+
         if (showCreateProjectSheet) {
             CreateProjectDialog(
                 editingScId = editingProjectScId,
                 sheetColor = sheetColor,
+                initialTemplate = selectedTemplateId,
+                initialEnableNative = selectedEnableNative,
                 onDismiss = onDismissCreateProjectSheet,
                 onSaved = onProjectSaved,
             )

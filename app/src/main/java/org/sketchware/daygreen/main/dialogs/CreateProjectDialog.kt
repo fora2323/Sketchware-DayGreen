@@ -125,18 +125,13 @@ private val SDK_LABELS = mapOf(
     "37" to "37 (Android 17)",
 )
 
-private val TEMPLATE_LABELS = listOf(
-    "Non-AndroidX",
-    "AndroidX",
-    "Toolbar + FAB",
-    "Drawer + FAB",
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateProjectDialog(
     editingScId: String?,
     sheetColor: Color,
+    initialTemplate: Int = 1,
+    initialEnableNative: Boolean = false,
     onDismiss: () -> Unit,
     onSaved: (scId: String, isNew: Boolean) -> Unit,
 ) {
@@ -165,7 +160,7 @@ fun CreateProjectDialog(
     var versionCode by remember(editingScId) { mutableStateOf("1") }
     var versionName by remember(editingScId) { mutableStateOf("1.0") }
     var selectedPresetIndex by remember(editingScId) { mutableIntStateOf(0) }
-    var selectedTemplate by remember(editingScId) { mutableIntStateOf(1) }
+    var selectedTemplate by remember(editingScId, initialTemplate) { mutableIntStateOf(initialTemplate) }
     var customIcon by remember(editingScId) { mutableStateOf(false) }
     var isIconAdaptive by remember(editingScId) { mutableStateOf(false) }
     var compileSdk by remember(editingScId) {
@@ -177,7 +172,7 @@ fun CreateProjectDialog(
     var enableViewBinding by remember(editingScId) { mutableStateOf(false) }
     var disableOldMethods by remember(editingScId) { mutableStateOf(true) }
     var enableBridgelessThemes by remember(editingScId) { mutableStateOf(false) }
-    var enableNative by remember(editingScId) { mutableStateOf(false) }
+    var enableNative by remember(editingScId, initialEnableNative) { mutableStateOf(initialEnableNative) }
     var themeColors by remember(editingScId) {
         mutableStateOf(
             intArrayOf(
@@ -439,41 +434,6 @@ fun CreateProjectDialog(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f),
                 )
-            }
-
-            if (!isEditing) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = "Template",
-                    color = colors.onSurface,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TEMPLATE_LABELS.forEachIndexed { index, label ->
-                        val selected = selectedTemplate == index
-                        Surface(
-                            onClick = { selectedTemplate = index },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (selected) colors.primaryContainer else cardColor,
-                            border = if (selected) BorderStroke(1.dp, colors.primary) else null,
-                        ) {
-                            Text(
-                                text = label,
-                                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
