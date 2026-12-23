@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.app.Activity
+import android.os.Build
+import androidx.compose.runtime.remember
 import org.sketchware.daygreen.main.dialogs.CreateProjectDialog
 import org.sketchware.daygreen.main.dialogs.GitCloneDialog
 import org.sketchware.daygreen.main.dialogs.MainProjectItem
@@ -97,90 +99,109 @@ fun MainGetStartedScreen(
             modifier = Modifier.fillMaxSize(),
             color = colors.background,
         ) {
+            val abiText = remember {
+                Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.systemBars)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 32.dp, end = 32.dp, top = 36.dp, bottom = 24.dp),
-                contentAlignment = Alignment.TopCenter,
+                    .windowInsetsPadding(WindowInsets.systemBars),
             ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 360.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 32.dp, end = 32.dp, top = 36.dp, bottom = 56.dp),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Surface(
-                        modifier = Modifier.size(88.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        color = containerColor,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 360.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(R.drawable.sketchware_daygreen_icon),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(56.dp),
+                        Surface(
+                            modifier = Modifier.size(88.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            color = containerColor,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Image(
+                                    painter = painterResource(R.drawable.sketchware_daygreen_icon),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(56.dp),
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text(
+                            text = "Get Started",
+                            color = colors.onBackground,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "A powerful Android IDE right in your pocket",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            GetStartedActionCard(
+                                painter = rememberVectorPainter(Icons.Rounded.Add),
+                                label = "Create project",
+                                containerColor = containerColor,
+                                contentColor = colors.onSurface,
+                                onClick = onCreateProject,
+                            )
+                            GetStartedActionCard(
+                                painter = rememberVectorPainter(Icons.Rounded.Folder),
+                                label = "Open project",
+                                containerColor = containerColor,
+                                contentColor = colors.onSurface,
+                                onClick = onOpenProjectsSheet,
+                            )
+                            GetStartedActionCard(
+                                painter = painterResource(R.drawable.ic_mtrl_version_control),
+                                label = "Clone git repository",
+                                containerColor = containerColor,
+                                contentColor = colors.onSurface,
+                                onClick = onCloneGitRepository,
+                            )
+                            GetStartedActionCard(
+                                painter = rememberVectorPainter(Icons.Rounded.Settings),
+                                label = "Preferences",
+                                containerColor = containerColor,
+                                contentColor = colors.onSurface,
+                                onClick = onPreferences,
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Text(
-                        text = "Get Started",
-                        color = colors.onBackground,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Start building your next great project!",
-                        color = colors.onSurfaceVariant,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        GetStartedActionCard(
-                            painter = rememberVectorPainter(Icons.Rounded.Add),
-                            label = "Create project",
-                            containerColor = containerColor,
-                            contentColor = colors.onSurface,
-                            onClick = onCreateProject,
-                        )
-                        GetStartedActionCard(
-                            painter = rememberVectorPainter(Icons.Rounded.Folder),
-                            label = "Open project",
-                            containerColor = containerColor,
-                            contentColor = colors.onSurface,
-                            onClick = onOpenProjectsSheet,
-                        )
-                        GetStartedActionCard(
-                            painter = painterResource(R.drawable.ic_mtrl_version_control),
-                            label = "Clone git repository",
-                            containerColor = containerColor,
-                            contentColor = colors.onSurface,
-                            onClick = onCloneGitRepository,
-                        )
-                        GetStartedActionCard(
-                            painter = rememberVectorPainter(Icons.Rounded.Settings),
-                            label = "Preferences",
-                            containerColor = containerColor,
-                            contentColor = colors.onSurface,
-                            onClick = onPreferences,
-                        )
-                    }
                 }
+
+                Text(
+                    text = abiText,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 14.dp),
+                )
             }
         }
 
