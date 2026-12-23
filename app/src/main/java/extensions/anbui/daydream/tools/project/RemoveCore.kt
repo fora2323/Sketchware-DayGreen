@@ -15,7 +15,7 @@ import extensions.anbui.daydream.ui.DialogUtils
 import extensions.anbui.daydream.file.FileUtils
 import extensions.anbui.daydream.file.FilesTools
 import extensions.anbui.daydream.project.GetProjectInfo
-import pro.sketchware.activities.main.activities.MainActivity
+import org.sketchware.daygreen.MainActivity
 import java.nio.file.Path
 import pro.sketchware.R
 

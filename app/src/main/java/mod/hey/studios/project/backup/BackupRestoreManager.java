@@ -27,7 +27,7 @@ import dev.pranav.filepicker.FilePickerOptions;
 import extensions.anbui.daydream.settings.FilePickerSettings;
 import mod.hey.studios.util.Helper;
 import pro.sketchware.R;
-import pro.sketchware.activities.main.fragments.projects.ProjectsFragment;
+import androidx.fragment.app.FragmentActivity;
 import pro.sketchware.databinding.ProgressMsgBoxBinding;
 import pro.sketchware.utility.FileUtil;
 import pro.sketchware.utility.SketchwareUtil;
@@ -41,8 +41,7 @@ public class BackupRestoreManager {
 
     private Activity act;
 
-    // Needed to refresh the project list after restoring
-    private static ProjectsFragment projectsFragment;
+    private static Runnable onProjectsChanged;
 
     private HashMap<Integer, Boolean> backupDialogStates;
 
@@ -50,9 +49,9 @@ public class BackupRestoreManager {
         this.act = act;
     }
 
-    public BackupRestoreManager(Activity act, ProjectsFragment projectsFragment) {
+    public BackupRestoreManager(Activity act, Runnable onProjectsChanged) {
         this.act = act;
-        this.projectsFragment = projectsFragment;
+        BackupRestoreManager.onProjectsChanged = onProjectsChanged;
     }
 
     public static String getRestoreIntegratedLocalLibrariesMessage(boolean restoringMultipleBackups, int currentRestoringIndex, int totalAmountOfBackups, String filename) {
@@ -171,15 +170,17 @@ public class BackupRestoreManager {
             }
         };
 
-        new FilePickerDialogFragment(options, callback).show(projectsFragment.getChildFragmentManager(), "file_picker");
+        if (act instanceof FragmentActivity) {
+            new FilePickerDialogFragment(options, callback).show(((FragmentActivity) act).getSupportFragmentManager(), "file_picker");
+        }
     }
 
     public void doRestore(String file, boolean restoreLocalLibs) {
-        new RestoreAsyncTask(new WeakReference<>(act), file, restoreLocalLibs, projectsFragment).execute("");
+        new RestoreAsyncTask(new WeakReference<>(act), file, restoreLocalLibs, onProjectsChanged).execute("");
     }
 
     public static void universalDoRestore(Activity activity, String file, boolean restoreLocalLibs) {
-        new RestoreAsyncTask(new WeakReference<>(activity), file, restoreLocalLibs, projectsFragment).execute("");
+        new RestoreAsyncTask(new WeakReference<>(activity), file, restoreLocalLibs, onProjectsChanged).execute("");
     }
 
     private static class BackupAsyncTask extends AsyncTask<String, Integer, String> {
@@ -237,16 +238,16 @@ public class BackupRestoreManager {
 
         private final WeakReference<Activity> activityWeakReference;
         private final String file;
-        private final ProjectsFragment projectsFragment;
+        private final Runnable onProjectsChanged;
         private final boolean restoreLocalLibs;
         private BackupFactory bm;
         private AlertDialog dlg;
         private boolean error = false;
 
-        RestoreAsyncTask(WeakReference<Activity> activityWeakReference, String file, boolean restoreLocalLibraries, ProjectsFragment projectsFragment) {
+        RestoreAsyncTask(WeakReference<Activity> activityWeakReference, String file, boolean restoreLocalLibraries, Runnable onProjectsChanged) {
             this.activityWeakReference = activityWeakReference;
             this.file = file;
-            this.projectsFragment = projectsFragment;
+            this.onProjectsChanged = onProjectsChanged;
             restoreLocalLibs = restoreLocalLibraries;
         }
 
@@ -289,8 +290,8 @@ public class BackupRestoreManager {
                     checkRestoredProjectRequirements(activity, bm.sc_id);
                 }
                 
-                if (projectsFragment != null) {
-                    projectsFragment.refreshProjectsList();
+                if (onProjectsChanged != null) {
+                    onProjectsChanged.run();
                 }
             }
         }
