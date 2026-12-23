@@ -2,7 +2,7 @@ package mod.hilal.saif.lib;
 
 import android.widget.TextView;
 
-import com.besome.sketch.lib.ui.ColorPickerDialog;
+import org.sketchware.daygreen.colorpicker.ColorPickerDialog;
 
 public class PCP implements ColorPickerDialog.b {
 

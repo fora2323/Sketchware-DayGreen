@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.view.Gravity
 import android.view.View
-import com.besome.sketch.lib.ui.ColorPickerDialog
+import org.sketchware.daygreen.colorpicker.ColorPickerDialog
 import pro.sketchware.activities.resourceseditor.components.utils.ColorsEditorManager
 import pro.sketchware.utility.PropertiesUtil
 
