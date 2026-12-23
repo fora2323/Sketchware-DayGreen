@@ -166,6 +166,9 @@ fun IconCreatorDialog(
     var bgStartColor by remember { mutableIntStateOf(ICON_BG_COLORS[0]) }
     var bgEndColor by remember { mutableIntStateOf(ICON_BG_COLORS[1]) }
     var gradientDir by remember { mutableIntStateOf(2) }
+    var gradientAngle by remember { mutableFloatStateOf(45f) }
+    var gradientStartStop by remember { mutableFloatStateOf(0f) }
+    var gradientEndStop by remember { mutableFloatStateOf(1f) }
 
     var fgMode by remember { mutableIntStateOf(0) }
     var selectedGlyph by remember { mutableIntStateOf(ICON_GLYPHS[0]) }
@@ -200,7 +203,9 @@ fun IconCreatorDialog(
         bgMode,
         bgStartColor,
         bgEndColor,
-        gradientDir,
+        gradientAngle,
+        gradientStartStop,
+        gradientEndStop,
         fgMode,
         selectedGlyph,
         fgTintColor,
@@ -217,7 +222,9 @@ fun IconCreatorDialog(
             bgMode = bgMode,
             bgStartColor = bgStartColor,
             bgEndColor = bgEndColor,
-            gradientDir = gradientDir,
+            gradientAngle = gradientAngle,
+            gradientStartStop = gradientStartStop,
+            gradientEndStop = gradientEndStop,
             fgMode = fgMode,
             glyphRes = selectedGlyph,
             fgTintColor = fgTintColor,
@@ -398,12 +405,57 @@ fun IconCreatorDialog(
                                 GRADIENT_DIRECTIONS.forEachIndexed { index, label ->
                                     FilterChip(
                                         selected = gradientDir == index,
-                                        onClick = { gradientDir = index },
+                                        onClick = {
+                                            gradientDir = index
+                                            gradientAngle = when (index) {
+                                                0 -> 90f
+                                                1 -> 0f
+                                                3 -> 135f
+                                                else -> 45f
+                                            }
+                                        },
                                         label = { Text(label) },
                                     )
                                 }
                             }
+                            Text(
+                                text = "Angle (${gradientAngle.toInt()}°)",
+                                color = colors.onSurfaceVariant,
+                                fontSize = 12.sp,
+                            )
+                            Slider(
+                                value = gradientAngle,
+                                onValueChange = {
+                                    gradientAngle = it
+                                    gradientDir = -1
+                                },
+                                valueRange = 0f..360f,
+                            )
                         }
+                        Text(
+                            text = "Start position (${(gradientStartStop * 100).toInt()}%)",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                        Slider(
+                            value = gradientStartStop,
+                            onValueChange = {
+                                gradientStartStop = it.coerceAtMost(gradientEndStop - 0.05f)
+                            },
+                            valueRange = 0f..0.95f,
+                        )
+                        Text(
+                            text = "End position (${(gradientEndStop * 100).toInt()}%)",
+                            color = colors.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                        Slider(
+                            value = gradientEndStop,
+                            onValueChange = {
+                                gradientEndStop = it.coerceAtLeast(gradientStartStop + 0.05f)
+                            },
+                            valueRange = 0.05f..1f,
+                        )
                     }
                 }
             }
@@ -595,7 +647,9 @@ fun IconCreatorDialog(
                         val savedBgMode = bgMode
                         val savedBgStart = bgStartColor
                         val savedBgEnd = bgEndColor
-                        val savedDir = gradientDir
+                        val savedAngle = gradientAngle
+                        val savedStartStop = gradientStartStop
+                        val savedEndStop = gradientEndStop
                         val savedFgMode = fgMode
                         val savedGlyph = selectedGlyph
                         val savedFgTint = fgTintColor
@@ -613,7 +667,9 @@ fun IconCreatorDialog(
                                 bgMode = savedBgMode,
                                 bgStartColor = savedBgStart,
                                 bgEndColor = savedBgEnd,
-                                gradientDir = savedDir,
+                                gradientAngle = savedAngle,
+                                gradientStartStop = savedStartStop,
+                                gradientEndStop = savedEndStop,
                                 fgMode = savedFgMode,
                                 glyphRes = savedGlyph,
                                 fgTintColor = savedFgTint,
@@ -688,7 +744,7 @@ private fun ColorSwatchRowWithPicker(
     ) {
         Surface(
             onClick = onOpenPicker,
-            shape = CircleShape,
+            shape = RoundedCornerShape(8.dp),
             color = colors.primaryContainer,
             border = BorderStroke(1.dp, colors.primary),
             modifier = Modifier.size(34.dp),
@@ -706,7 +762,7 @@ private fun ColorSwatchRowWithPicker(
             val selected = selectedColor == colorInt
             Surface(
                 onClick = { onSelect(colorInt) },
-                shape = CircleShape,
+                shape = RoundedCornerShape(6.dp),
                 color = Color(colorInt),
                 border = if (selected) {
                     BorderStroke(3.dp, colors.onSurface)
@@ -724,26 +780,44 @@ private fun createBackgroundPaint(
     bgMode: Int,
     bgStartColor: Int,
     bgEndColor: Int,
-    gradientDir: Int,
+    gradientAngle: Float,
+    gradientStartStop: Float,
+    gradientEndStop: Float,
 ): Paint {
     val s = sizePx.toFloat()
+    val rad = Math.toRadians(gradientAngle.toDouble())
+    val dx = Math.cos(rad).toFloat()
+    val dy = Math.sin(rad).toFloat()
+    val cx = s / 2f
+    val cy = s / 2f
+    val halfSpan = s / 2f
+    val startX = cx - dx * halfSpan
+    val startY = cy - dy * halfSpan
+    val endX = cx + dx * halfSpan
+    val endY = cy + dy * halfSpan
+    val stops = floatArrayOf(gradientStartStop.coerceIn(0f, 0.95f), gradientEndStop.coerceIn(0.05f, 1f))
+    val gradColors = intArrayOf(bgStartColor, bgEndColor)
+
     return Paint(Paint.ANTI_ALIAS_FLAG).apply {
         when (bgMode) {
             1 -> {
-                shader = when (gradientDir) {
-                    0 -> LinearGradient(0f, 0f, 0f, s, bgStartColor, bgEndColor, Shader.TileMode.CLAMP)
-                    1 -> LinearGradient(0f, 0f, s, 0f, bgStartColor, bgEndColor, Shader.TileMode.CLAMP)
-                    3 -> LinearGradient(s, 0f, 0f, s, bgStartColor, bgEndColor, Shader.TileMode.CLAMP)
-                    else -> LinearGradient(0f, 0f, s, s, bgStartColor, bgEndColor, Shader.TileMode.CLAMP)
-                }
+                shader = LinearGradient(
+                    startX,
+                    startY,
+                    endX,
+                    endY,
+                    gradColors,
+                    stops,
+                    Shader.TileMode.CLAMP,
+                )
             }
             2 -> {
                 shader = RadialGradient(
-                    s / 2f,
-                    s / 2f,
+                    cx,
+                    cy,
                     s * 0.72f,
-                    bgStartColor,
-                    bgEndColor,
+                    gradColors,
+                    stops,
                     Shader.TileMode.CLAMP,
                 )
             }
@@ -758,7 +832,9 @@ private fun renderLauncherBitmap(
     bgMode: Int,
     bgStartColor: Int,
     bgEndColor: Int,
-    gradientDir: Int,
+    gradientAngle: Float,
+    gradientStartStop: Float,
+    gradientEndStop: Float,
     fgMode: Int,
     @DrawableRes glyphRes: Int,
     fgTintColor: Int,
@@ -771,7 +847,7 @@ private fun renderLauncherBitmap(
 ): Bitmap {
     val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val paint = createBackgroundPaint(sizePx, bgMode, bgStartColor, bgEndColor, gradientDir)
+    val paint = createBackgroundPaint(sizePx, bgMode, bgStartColor, bgEndColor, gradientAngle, gradientStartStop, gradientEndStop)
     val rect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
     when (shapeMode) {
         1 -> canvas.drawOval(rect, paint)
@@ -808,11 +884,13 @@ private fun renderAdaptiveBackground(
     bgMode: Int,
     bgStartColor: Int,
     bgEndColor: Int,
-    gradientDir: Int,
+    gradientAngle: Float,
+    gradientStartStop: Float,
+    gradientEndStop: Float,
 ): Bitmap {
     val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val paint = createBackgroundPaint(sizePx, bgMode, bgStartColor, bgEndColor, gradientDir)
+    val paint = createBackgroundPaint(sizePx, bgMode, bgStartColor, bgEndColor, gradientAngle, gradientStartStop, gradientEndStop)
     canvas.drawRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat(), paint)
     return bitmap
 }
@@ -881,7 +959,9 @@ private fun generateAndSaveTempIcons(
     bgMode: Int,
     bgStartColor: Int,
     bgEndColor: Int,
-    gradientDir: Int,
+    gradientAngle: Float,
+    gradientStartStop: Float,
+    gradientEndStop: Float,
     fgMode: Int,
     @DrawableRes glyphRes: Int,
     fgTintColor: Int,
@@ -903,7 +983,8 @@ private fun generateAndSaveTempIcons(
         val dir = File(tempRoot, folder)
         dir.mkdirs()
         val launcher = renderLauncherBitmap(
-            context, size, bgMode, bgStartColor, bgEndColor, gradientDir,
+            context, size, bgMode, bgStartColor, bgEndColor,
+            gradientAngle, gradientStartStop, gradientEndStop,
             fgMode, glyphRes, fgTintColor, textValue, customImage,
             shapeMode, cornerRadiusRatio, iconScale, iconRotation,
         )
@@ -922,7 +1003,10 @@ private fun generateAndSaveTempIcons(
                 context, size, fgMode, glyphRes, fgTintColor, textValue, customImage,
                 iconScale, iconRotation, monochrome = true,
             )
-            val bg = renderAdaptiveBackground(size, bgMode, bgStartColor, bgEndColor, gradientDir)
+            val bg = renderAdaptiveBackground(
+                size, bgMode, bgStartColor, bgEndColor,
+                gradientAngle, gradientStartStop, gradientEndStop,
+            )
             savePng(fg, File(dir, "ic_launcher_foreground.png"))
             savePng(mono, File(dir, "ic_launcher_monochrome.png"))
             savePng(bg, File(dir, "ic_launcher_background.png"))
@@ -930,7 +1014,8 @@ private fun generateAndSaveTempIcons(
     }
 
     return renderLauncherBitmap(
-        context, 224, bgMode, bgStartColor, bgEndColor, gradientDir,
+        context, 224, bgMode, bgStartColor, bgEndColor,
+        gradientAngle, gradientStartStop, gradientEndStop,
         fgMode, glyphRes, fgTintColor, textValue, customImage,
         shapeMode, cornerRadiusRatio, iconScale, iconRotation,
     )

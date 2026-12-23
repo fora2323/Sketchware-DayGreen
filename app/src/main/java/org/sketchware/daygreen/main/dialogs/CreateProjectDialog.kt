@@ -745,6 +745,7 @@ private fun SdkPickerField(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(16.dp),
         ) {
             options.forEach { option ->
                 DropdownMenuItem(

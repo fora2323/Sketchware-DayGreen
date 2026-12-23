@@ -44,11 +44,27 @@ import pro.sketchware.activities.settings.SettingsActivity
 class AppSettingsActivity : AppCompatActivity() {
 
     private val openWorkingDirLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val uri = result.data?.data ?: return@registerForActivityResult
             AppSettingsActions.handleWorkingDirectoryDocument(this, uri)
         }
+    }
+
+    private fun launchWorkingDirectoryPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                val initialUri = android.provider.DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents",
+                    "primary:.sketchware"
+                )
+                putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initialUri)
+            }
+        }
+        openWorkingDirLauncher.launch(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,7 +140,7 @@ class AppSettingsActivity : AppCompatActivity() {
             startActivity(Intent(applicationContext, SdkManagerActivity::class.java))
         },
         SettingItem(Icons.Filled.FolderOpen, "Open working directory", "Open Sketchware Pro's directory and edit files in it") {
-            openWorkingDirLauncher.launch(arrayOf("*/*"))
+            launchWorkingDirectoryPicker()
         },
         SettingItem(Icons.Filled.VpnKey, "Create KeyStore", "Create a new KeyStore file to sign APKs") {
             startActivity(Intent(applicationContext, NewKeyStoreActivity::class.java))

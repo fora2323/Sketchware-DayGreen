@@ -1,11 +1,11 @@
 package org.sketchware.daygreen.colorpicker
 
+import a.a.a.wq
 import android.content.Context
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -68,11 +67,11 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.besome.sketch.editor.manage.library.material3.Material3LibraryManager
 import org.sketchware.daygreen.CustomColorManager
 import org.sketchware.daygreen.main.dialogs.ApplyBottomSheetNavScrim
 import org.sketchware.daygreen.settings.isAppDarkTheme
 import org.sketchware.daygreen.settings.sketchwareColorScheme
-import a.a.a.wq
 import pro.sketchware.R
 import pro.sketchware.activities.resourceseditor.components.models.ColorModel
 import pro.sketchware.activities.resourceseditor.components.utils.ColorsEditorManager
@@ -94,34 +93,60 @@ private val PRESET_COLORS = listOf(
     0xFFE0E0E0.toInt(), 0xFFF5F5F5.toInt(), 0xFFFFFFFF.toInt(), 0xFF9C6B00.toInt(),
 )
 
-private val COMMON_MATERIAL_ATTRS = listOf(
-    "colorPrimary",
-    "colorOnPrimary",
-    "colorPrimaryContainer",
-    "colorOnPrimaryContainer",
-    "colorSecondary",
-    "colorOnSecondary",
-    "colorSecondaryContainer",
-    "colorOnSecondaryContainer",
-    "colorTertiary",
-    "colorOnTertiary",
-    "colorBackground",
-    "colorOnBackground",
-    "colorSurface",
-    "colorOnSurface",
-    "colorSurfaceVariant",
-    "colorOnSurfaceVariant",
-    "colorSurfaceContainer",
-    "colorSurfaceContainerHigh",
-    "colorOutline",
-    "colorError",
-    "colorOnError",
+private data class ThemeAttrEntry(
+    val name: String,
+    val section: String?,
 )
 
 private data class ProjectColorEntry(
     val name: String,
     val value: Int,
 )
+
+private fun buildMaterial3Attrs(): List<ThemeAttrEntry> {
+    val list = ArrayList<ThemeAttrEntry>()
+    list.add(ThemeAttrEntry("colorSurface", "Surface"))
+    list.add(ThemeAttrEntry("colorOnSurface", null))
+    list.add(ThemeAttrEntry("colorSurfaceVariant", null))
+    list.add(ThemeAttrEntry("colorOnSurfaceVariant", null))
+    list.add(ThemeAttrEntry("colorSurfaceInverse", null))
+    list.add(ThemeAttrEntry("colorOnSurfaceInverse", null))
+    list.add(ThemeAttrEntry("colorSurfaceDim", null))
+    list.add(ThemeAttrEntry("colorSurfaceBright", null))
+    list.add(ThemeAttrEntry("colorPrimary", "Primary"))
+    list.add(ThemeAttrEntry("colorOnPrimary", null))
+    list.add(ThemeAttrEntry("colorPrimaryContainer", null))
+    list.add(ThemeAttrEntry("colorOnPrimaryContainer", null))
+    list.add(ThemeAttrEntry("colorPrimaryInverse", null))
+    list.add(ThemeAttrEntry("colorSecondary", "Secondary"))
+    list.add(ThemeAttrEntry("colorOnSecondary", null))
+    list.add(ThemeAttrEntry("colorSecondaryContainer", null))
+    list.add(ThemeAttrEntry("colorOnSecondaryContainer", null))
+    list.add(ThemeAttrEntry("colorTertiary", "Tertiary"))
+    list.add(ThemeAttrEntry("colorOnTertiary", null))
+    list.add(ThemeAttrEntry("colorTertiaryContainer", null))
+    list.add(ThemeAttrEntry("colorOnTertiaryContainer", null))
+    list.add(ThemeAttrEntry("colorError", "Error"))
+    list.add(ThemeAttrEntry("colorOnError", null))
+    list.add(ThemeAttrEntry("colorErrorContainer", null))
+    list.add(ThemeAttrEntry("colorOnErrorContainer", null))
+    list.add(ThemeAttrEntry("colorOutline", "Outline"))
+    list.add(ThemeAttrEntry("colorOutlineVariant", null))
+    list.add(ThemeAttrEntry("colorSurfaceContainerLowest", "Container"))
+    list.add(ThemeAttrEntry("colorSurfaceContainerLow", null))
+    list.add(ThemeAttrEntry("colorSurfaceContainer", null))
+    list.add(ThemeAttrEntry("colorSurfaceContainerHigh", null))
+    list.add(ThemeAttrEntry("colorSurfaceContainerHighest", null))
+
+    val savedAttrs = CustomColorManager.getCustomAttrs()
+    if (savedAttrs.isNotBlank()) {
+        val tokens = savedAttrs.split(",").filter { it.isNotBlank() }
+        tokens.forEachIndexed { index, attr ->
+            list.add(ThemeAttrEntry(attr.trim(), if (index == 0) "Custom" else null))
+        }
+    }
+    return list
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,7 +202,22 @@ fun ComposeColorPickerSheet(
         val projectColors = remember(scId) {
             if (scId.isNullOrBlank()) emptyList() else loadProjectColors(context, scId)
         }
-        val hasResourcesTab = !scId.isNullOrBlank() && onAttrSelected != null
+        val isMaterial3Enabled = remember(scId) {
+            if (scId.isNullOrBlank()) {
+                false
+            } else {
+                try {
+                    Material3LibraryManager(scId).isMaterial3Enabled
+                } catch (_: Exception) {
+                    false
+                }
+            }
+        }
+        val themeAttrs = remember(isMaterial3Enabled) {
+            if (isMaterial3Enabled) buildMaterial3Attrs() else emptyList()
+        }
+        val hasColorsTab = !scId.isNullOrBlank()
+        val hasThemesTab = !scId.isNullOrBlank() && isMaterial3Enabled && onAttrSelected != null
 
         ModalBottomSheet(
             onDismissRequest = onDismiss,
@@ -204,7 +244,12 @@ fun ComposeColorPickerSheet(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     FilterChip(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -215,11 +260,18 @@ fun ComposeColorPickerSheet(
                         onClick = { selectedTab = 1 },
                         label = { Text("Presets") },
                     )
-                    if (hasResourcesTab) {
+                    if (hasColorsTab) {
                         FilterChip(
                             selected = selectedTab == 2,
                             onClick = { selectedTab = 2 },
-                            label = { Text("Theme") },
+                            label = { Text("Colors") },
+                        )
+                    }
+                    if (hasThemesTab) {
+                        FilterChip(
+                            selected = selectedTab == 3,
+                            onClick = { selectedTab = 3 },
+                            label = { Text("Themes") },
                         )
                     }
                 }
@@ -278,7 +330,7 @@ fun ComposeColorPickerSheet(
                             ) {
                                 Surface(
                                     modifier = Modifier.size(52.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = Color(currentColorInt),
                                     border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.4f)),
                                 ) {}
@@ -396,7 +448,7 @@ fun ComposeColorPickerSheet(
                                                 value = hsv[2]
                                                 alpha = AndroidColor.alpha(saved) / 255f
                                             },
-                                            shape = CircleShape,
+                                            shape = RoundedCornerShape(6.dp),
                                             color = Color(saved),
                                             border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.4f)),
                                             modifier = Modifier.size(34.dp),
@@ -429,7 +481,7 @@ fun ComposeColorPickerSheet(
                                         alpha = AndroidColor.alpha(preset) / 255f
                                         selectedTab = 0
                                     },
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color(preset),
                                     border = if (selected) {
                                         BorderStroke(3.dp, colors.onSurface)
@@ -449,15 +501,22 @@ fun ComposeColorPickerSheet(
                                 .height(300.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (projectColors.isNotEmpty()) {
+                            if (projectColors.isEmpty()) {
                                 item {
-                                    Text(
-                                        text = "colors.xml",
-                                        color = colors.primary,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 40.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "No colors found in colors.xml",
+                                            color = colors.onSurfaceVariant,
+                                            fontSize = 14.sp,
+                                        )
+                                    }
                                 }
+                            } else {
                                 items(projectColors, key = { "res_${it.name}" }) { entry ->
                                     Surface(
                                         onClick = {
@@ -478,7 +537,7 @@ fun ComposeColorPickerSheet(
                                             Box(
                                                 modifier = Modifier
                                                     .size(28.dp)
-                                                    .clip(CircleShape)
+                                                    .clip(RoundedCornerShape(6.dp))
                                                     .background(Color(entry.value)),
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
@@ -497,28 +556,55 @@ fun ComposeColorPickerSheet(
                                     }
                                 }
                             }
-                            item {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Material attributes",
-                                    color = colors.primary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                            items(COMMON_MATERIAL_ATTRS, key = { "attr_$it" }) { attr ->
-                                Surface(
-                                    onClick = { onAttrSelected?.invoke(attr, currentColorInt) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = cardColor,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(
-                                        text = "?attr/$attr",
-                                        color = colors.onSurface,
-                                        fontSize = 14.sp,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                    )
+                        }
+                    }
+
+                    3 -> {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(300.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(themeAttrs, key = { "attr_${it.name}" }) { entry ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    if (entry.section != null) {
+                                        Text(
+                                            text = entry.section,
+                                            color = colors.primary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp),
+                                        )
+                                    }
+                                    val attrColor = remember(entry.name, context) {
+                                        resolveAttrPreviewColor(context, entry.name)
+                                    }
+                                    Surface(
+                                        onClick = { onAttrSelected?.invoke(entry.name, attrColor ?: currentColorInt) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = cardColor,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(Color(attrColor ?: currentColorInt)),
+                                            )
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(
+                                                text = "?attr/${entry.name}",
+                                                color = colors.onSurface,
+                                                fontSize = 14.sp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -710,5 +796,14 @@ private fun loadProjectColors(context: Context, scId: String): List<ProjectColor
         }
     } catch (_: Exception) {
         emptyList()
+    }
+}
+
+private fun resolveAttrPreviewColor(context: Context, attrName: String): Int? {
+    return try {
+        val hex = ColorsEditorManager().getColorValue(context, "?attr/$attrName", 3)
+        PropertiesUtil.parseColor(hex)
+    } catch (_: Exception) {
+        null
     }
 }
