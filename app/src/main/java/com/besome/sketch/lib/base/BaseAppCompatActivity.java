@@ -23,7 +23,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.besome.sketch.lib.ui.LoadingDialog;
-import com.google.firebase.analytics.FirebaseAnalytics;
 
 import java.util.ArrayList;
 
@@ -33,8 +32,6 @@ import dev.chrisbanes.insetter.Insetter;
 import pro.sketchware.dialogs.ProgressDialog;
 
 public abstract class BaseAppCompatActivity extends AppCompatActivity {
-
-    public FirebaseAnalytics mAnalytics;
 
     @Deprecated
     public Context e;
@@ -127,7 +124,6 @@ public abstract class BaseAppCompatActivity extends AppCompatActivity {
         lottieDialog = new LoadingDialog(this);
         lC.a(getApplicationContext(), false);
         progressDialog = new ProgressDialog(this);
-        mAnalytics = FirebaseAnalytics.getInstance(this);
     }
 
     @Override

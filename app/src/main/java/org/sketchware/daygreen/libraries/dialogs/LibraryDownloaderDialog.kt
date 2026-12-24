@@ -214,9 +214,10 @@ fun LibraryDownloaderDialog(
 
     fun removeOldLibrary(oldName: String) {
         if (!notAssociatedWithProject) {
-            val existing = gson.fromJson<MutableList<HashMap<String, Any>>>(
+            val mapListType = object : com.google.gson.reflect.TypeToken<ArrayList<HashMap<String, Any>>>() {}.type
+            val existing: MutableList<HashMap<String, Any>> = gson.fromJson(
                 FileUtil.readFile(localLibFilePath),
-                Helper.TYPE_MAP_LIST,
+                mapListType,
             ) ?: mutableListOf()
             existing.removeIf { oldName == it["name"]?.toString() }
             FileUtil.writeFile(localLibFilePath, gson.toJson(existing))
@@ -237,18 +238,19 @@ fun LibraryDownloaderDialog(
         downloadedArtifacts.clear()
 
         val parsedMinApi = minApi.toIntOrNull() ?: 21
+        val resolvedBuildSettings = buildSettings ?: BuildSettings("system")
         val resolver = DependencyResolver(
             group,
             artifact,
             version,
             skipSubDependencies,
-            buildSettings,
+            resolvedBuildSettings,
             parsedMinApi,
         )
 
         executor.execute {
             BuiltInLibraries.maybeExtractCoreLambdaStubsJar()
-            resolver.resolveDependency(object : DependencyResolver.DependencyResolverCallback {
+            resolver.resolveDependency(object : DependencyResolver.DependencyResolverCallback() {
                 override fun onResolving(artifact: Artifact, dependency: Artifact) {
                     mainHandler.post { upsertRow(dependency, ArtifactDownloadStage.RESOLVING) }
                 }
@@ -331,21 +333,22 @@ fun LibraryDownloaderDialog(
                     }
                 }
 
-                override fun onTaskCompleted(dependencies: MutableList<String>) {
+                override fun onTaskCompleted(artifacts: List<String>) {
                     mainHandler.post {
                         SketchwareUtil.toast("Library downloaded successfully")
                         if (!notAssociatedWithProject) {
                             val fileContent = FileUtil.readFile(localLibFilePath)
-                            val enabledLibs = gson.fromJson<MutableList<HashMap<String, Any>>>(
+                            val mapListType = object : com.google.gson.reflect.TypeToken<ArrayList<HashMap<String, Any>>>() {}.type
+                            val enabledLibs: MutableList<HashMap<String, Any>> = gson.fromJson(
                                 fileContent,
-                                Helper.TYPE_MAP_LIST,
+                                mapListType,
                             ) ?: mutableListOf()
-                            dependencies.forEach { name ->
+                            artifacts.forEach { name ->
                                 enabledLibs.add(LocalLibrariesUtil.createLibraryMap(name, coordinateFor(name)))
                             }
                             FileUtil.writeFile(localLibFilePath, gson.toJson(enabledLibs))
                         }
-                        dependencies.forEach { name ->
+                        artifacts.forEach { name ->
                             val coord = coordinateFor(name)
                             if (coord != null) {
                                 LocalLibrariesUtil.saveCoordinate(name, coord)

@@ -1,6 +1,3 @@
-def secrets = System.getenv("GOOGLE_SERVICES_JSON")
-def analyticsEnabled = secrets != null
-
 def gitCommitHash() {
     try {
         def hash = "git rev-parse --short HEAD".execute(null, rootDir).text.trim()
@@ -13,11 +10,6 @@ def gitCommitHash() {
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.plugin.compose"
-
-if (analyticsEnabled) {
-    apply plugin: "com.google.gms.google-services"
-    apply plugin: "com.google.firebase.crashlytics"
-}
 
 android {
     compileSdk = 37
@@ -212,10 +204,6 @@ dependencies {
         exclude group: "com.google.guava", module: "guava"
     }
 
-    implementation platform("com.google.firebase:firebase-bom:34.16.0")
-    implementation "com.google.firebase:firebase-crashlytics"
-    implementation "com.google.firebase:firebase-analytics"
-    implementation "com.google.firebase:firebase-messaging"
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:2.1.5"
 
     implementation "net.lingala.zip4j:zip4j:2.11.6"

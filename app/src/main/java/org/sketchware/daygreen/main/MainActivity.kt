@@ -31,7 +31,6 @@ import com.besome.sketch.export.ExportProjectActivity
 import com.besome.sketch.lib.base.BasePermissionAppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.analytics.FirebaseAnalytics
 import dev.pranav.filepicker.FilePickerCallback
 import dev.pranav.filepicker.FilePickerDialogFragment
 import dev.pranav.filepicker.FilePickerOptions
@@ -363,12 +362,6 @@ class MainActivity : BasePermissionAppCompatActivity() {
         if (isStoragePermissionGranted() && storageAccessDenied?.isShown == true) {
             storageAccessDenied?.dismiss()
         }
-
-        val bundle = Bundle().apply {
-            putString(FirebaseAnalytics.Param.SCREEN_NAME, "MainActivity")
-            putString(FirebaseAnalytics.Param.SCREEN_CLASS, "MainActivity")
-        }
-        mAnalytics.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
 
         if (needRefreshProjectList && isStoragePermissionGranted()) {
             refreshProjectsList()

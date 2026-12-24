@@ -427,18 +427,6 @@
         <meta-data
             android:name="moe.shizuku.client.V3_SUPPORT"
             android:value="true" />
-
-        <meta-data
-            android:name="firebase_crashlytics_collection_enabled"
-            android:value="true" />
-
-        <service
-            android:name=".firebase.FirebaseMessagingServiceImpl"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
         <!--to change the language using the service app compat-->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
