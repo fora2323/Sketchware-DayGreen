@@ -1,6 +1,20 @@
-VERSION: v8.0.13-daygreen-release
-CODE_VERSION: 214
-COMMIT_MESSAGE: Fix Bugs And Crashes
-1: fix back button in logic
-2: fix restore dialog appears when create new project
-3: fix aapt2 process when shrinking resource crash on android 14
+VERSION: v8.0.14-daygreen-release
+CODE_VERSION: 215
+COMMIT_MESSAGE: Major Compose UI Migration, Redesign & Improvements
+1: Convert main Get Started screen to Jetpack Compose (org.sketchware.daygreen.main) with app icon, subtitle, ABI info, and Restore project picker (.swb)
+2: Replace Open Project, Project Options, Create Project, Choose Template, Git Clone, and Icon Creator dialogs with Compose bottom sheets with nav bar scrim
+3: Add Choose Template bottom sheet (No AndroidX, Basic, Empty, Bottom Navigation, Navigation Drawer, Native C++) synced with project creation settings
+4: Upgrade Icon Creator with Solid/Linear/Radial gradients, adjustable gradient angle/stops, text/glyph/image support, corner radius, rotation, and adaptive icon option
+5: Replace skydoves color picker library with custom Compose ColorPickerSheet featuring segmented tabs, checkerboard opacity bar, Hex copy/save, square presets, Colors (colors.xml), and Material 3 Themes tabs
+6: Make ColorPickerSheet full-width 2-column and ViewProperty/zoom bar compact in landscape orientation
+7: Convert Manifest Manager to Compose with LargeTopAppBar, Settings2027 theme, and proper nav bar padding
+8: Convert Local Library Manager and Dependency Downloader dialog to Compose with modern update badges/buttons, network check, progress list, Settings2027 theme, and edge-to-edge scrolling
+9: Lock LibraryDownloaderDialog against dragging, back press, and accidental dismissal while downloading/dexing
+10: Convert Code Shrinking Manager (ProGuard/R8) to Compose with minimal strokes, high-contrast master switch card, Settings2027 theme, and edge-to-edge scrolling
+11: Restyle Agent chat XML UI to match Antigravity mobile style and add photo/file attachment previews inside user chat bubbles
+12: Sync ViewEditor preview canvas orientation with activity settings and add quick Portrait/Landscape toggle plus collapsible DesignActivity bottom bar
+13: Move Appearance theme picker to Compose bottom sheet (renamed to Theme) and default first 5 design tabs excluding Agent
+14: Add GitHub Contributors card sorted by commit count with Owner tag in About screen
+15: Update listimport package to org.sketchware.daygreen.listimport with dynamic local library JAR import scanning
+16: Remove internal Sketchware Firebase (Crashlytics, Analytics, Messaging) dependencies and unused Google Sign-In drawable mappings to reduce APK size
+17: Fix Run split-button arrow icon visibility in light mode, DRFeatureManager.isAllowR8 property access, Gson TypeToken imports, and ColorPickerDialog Kotlin compatibility

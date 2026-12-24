@@ -45,7 +45,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -59,6 +61,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,7 +133,14 @@ fun LibraryDownloaderDialog(
         if (dark) R.color.md_theme_dark_surface_container
         else R.color.md_theme_light_surface_container
     )
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var isDownloading by remember { mutableStateOf(false) }
+    val isDownloadingState by rememberUpdatedState(isDownloading)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { target ->
+            if (isDownloadingState && target == SheetValue.Hidden) false else true
+        },
+    )
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val gson = remember { Gson() }
@@ -140,7 +150,6 @@ fun LibraryDownloaderDialog(
     var minApi by remember { mutableStateOf("21") }
     var apiMenuExpanded by remember { mutableStateOf(false) }
     var skipSubDependencies by remember { mutableStateOf(false) }
-    var isDownloading by remember { mutableStateOf(false) }
     var isIndeterminate by remember { mutableStateOf(true) }
     var overallProgress by remember { mutableFloatStateOf(0f) }
     var isOnline by remember { mutableStateOf(checkNetworkAvailable(context)) }
@@ -379,10 +388,15 @@ fun LibraryDownloaderDialog(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         sheetState = sheetState,
         sheetMaxWidth = Dp.Unspecified,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !isDownloading),
         containerColor = sheetColor,
         contentColor = colors.onSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.outlineVariant) },
+        dragHandle = if (isDownloading) {
+            { Spacer(modifier = Modifier.height(22.dp)) }
+        } else {
+            { BottomSheetDefaults.DragHandle(color = colors.outlineVariant) }
+        },
     ) {
         ApplyBottomSheetNavScrim()
         Column(
