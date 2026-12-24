@@ -83,10 +83,10 @@ def make_client():
 
 
 def already_sent_file(app, file_name):
-    # Cek apakah file ini sudah ada di chat, supaya retry tidak mengirim dua kali.
     try:
         for m in app.search_messages(chat_id, query=version, limit=20):
-            if m.outgoing and m.document and m.document.file_name == file_name:
+            caption_text = m.caption or ""
+            if m.outgoing and m.document and m.document.file_name == file_name and version in caption_text:
                 return True
     except Exception as e:
         print(f"Gagal cek pesan lama (lanjut kirim): {type(e).__name__}: {e}")
