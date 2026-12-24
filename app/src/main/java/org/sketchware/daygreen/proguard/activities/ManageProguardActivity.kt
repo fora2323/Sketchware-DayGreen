@@ -1,12 +1,16 @@
 package org.sketchware.daygreen.proguard.activities
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.besome.sketch.lib.base.BaseAppCompatActivity
 import extensions.anbui.daydream.library.DRFeatureManager
 import mod.agus.jcoderz.editor.manage.library.locallibrary.ManageLocalLibrary
 import mod.hey.studios.code.SrcCodeEditor
@@ -15,7 +19,7 @@ import org.sketchware.daygreen.proguard.ProguardLibraryChoice
 import org.sketchware.daygreen.proguard.ProguardManagerScreen
 import pro.sketchware.utility.SketchwareUtil
 
-class ManageProguardActivity : BaseAppCompatActivity() {
+class ManageProguardActivity : AppCompatActivity() {
 
     private lateinit var pg: ProguardHandler
     private var scId: String = ""
@@ -29,7 +33,29 @@ class ManageProguardActivity : BaseAppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdgeNoContrast()
+
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+        val statusBarStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+
+        val navigationBarStyle = if (isDark) {
+            SystemBarStyle.dark(scrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+        } else {
+            SystemBarStyle.light(
+                scrim = Color.argb(0xe6, 0xff, 0xff, 0xff),
+                darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+            )
+        }
+
+        enableEdgeToEdge(
+            statusBarStyle = statusBarStyle,
+            navigationBarStyle = navigationBarStyle,
+        )
 
         scId = intent.getStringExtra("sc_id") ?: ""
         pg = ProguardHandler(scId)

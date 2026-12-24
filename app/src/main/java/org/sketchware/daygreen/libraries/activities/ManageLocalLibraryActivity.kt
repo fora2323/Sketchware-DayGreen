@@ -1,12 +1,16 @@
 package org.sketchware.daygreen.libraries.activities
 
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.besome.sketch.lib.base.BaseAppCompatActivity
 import com.google.gson.Gson
 import dev.aldi.sayuti.editor.manage.LibraryUpdateChecker
 import dev.aldi.sayuti.editor.manage.LocalLibrariesUtil
@@ -18,7 +22,7 @@ import pro.sketchware.utility.SketchwareUtil
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-class ManageLocalLibraryActivity : BaseAppCompatActivity() {
+class ManageLocalLibraryActivity : AppCompatActivity() {
 
     private val executor = Executors.newSingleThreadExecutor()
     private val updateExecutor = Executors.newSingleThreadExecutor()
@@ -41,8 +45,30 @@ class ManageLocalLibraryActivity : BaseAppCompatActivity() {
     private var replaceLibName by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdgeNoContrast()
         super.onCreate(savedInstanceState)
+
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+        val statusBarStyle = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+
+        val navigationBarStyle = if (isDark) {
+            SystemBarStyle.dark(scrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b))
+        } else {
+            SystemBarStyle.light(
+                scrim = Color.argb(0xe6, 0xff, 0xff, 0xff),
+                darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+            )
+        }
+
+        enableEdgeToEdge(
+            statusBarStyle = statusBarStyle,
+            navigationBarStyle = navigationBarStyle,
+        )
 
         if (intent.hasExtra("sc_id")) {
             scId = intent.getStringExtra("sc_id") ?: "system"
