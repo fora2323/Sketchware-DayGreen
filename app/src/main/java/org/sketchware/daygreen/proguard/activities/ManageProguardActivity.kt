@@ -39,7 +39,7 @@ class ManageProguardActivity : BaseAppCompatActivity() {
         shrinkResourcesEnabled = pg.isShrinkResourcesEnabled
         debugFilesEnabled = pg.isDebugFilesEnabled
 
-        val allowR8 = DRFeatureManager.isAllowR8()
+        val allowR8 = DRFeatureManager.isAllowR8
 
         setContent {
             ProguardManagerScreen(
