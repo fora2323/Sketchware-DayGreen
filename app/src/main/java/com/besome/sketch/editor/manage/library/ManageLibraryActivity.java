@@ -32,7 +32,7 @@ import java.util.List;
 import a.a.a.MA;
 import a.a.a.jC;
 import a.a.a.mB;
-import dev.aldi.sayuti.editor.manage.ManageLocalLibraryActivity;
+import org.sketchware.daygreen.libraries.activities.ManageLocalLibraryActivity;
 import mod.hey.studios.activity.managers.nativelib.ManageNativelibsActivity;
 import mod.hey.studios.util.Helper;
 import mod.jbk.editor.manage.library.ExcludeBuiltInLibrariesActivity;

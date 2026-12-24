@@ -4,9 +4,11 @@ import a.a.a.wq
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -30,22 +32,21 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -60,14 +61,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +90,7 @@ import pro.sketchware.activities.resourceseditor.components.models.ColorModel
 import pro.sketchware.activities.resourceseditor.components.utils.ColorsEditorManager
 import pro.sketchware.utility.FileUtil
 import pro.sketchware.utility.PropertiesUtil
+import pro.sketchware.utility.SketchwareUtil
 
 private val PRESET_COLORS = listOf(
     0xFFF44336.toInt(), 0xFFE91E63.toInt(), 0xFF9C27B0.toInt(), 0xFF673AB7.toInt(),
@@ -105,7 +115,11 @@ private data class ThemeAttrEntry(
 private data class ProjectColorEntry(
     val name: String,
     val value: Int,
-    val nightValue: Int? = null,
+)
+
+private data class PickerTab(
+    val index: Int,
+    val label: String,
 )
 
 private fun buildMaterial3Attrs(): List<ThemeAttrEntry> {
@@ -169,6 +183,7 @@ fun ComposeColorPickerSheet(
 ) {
     MaterialTheme(colorScheme = sketchwareColorScheme()) {
         val context = LocalContext.current
+        val clipboardManager = LocalClipboardManager.current
         val colors = MaterialTheme.colorScheme
         val dark = isAppDarkTheme()
         val sheetColor = colorResource(
@@ -185,6 +200,13 @@ fun ComposeColorPickerSheet(
                 R.color.md_theme_light_surface_container
             }
         )
+        val elevatedColor = colorResource(
+            if (dark) {
+                R.color.md_theme_dark_surface_container_high
+            } else {
+                R.color.md_theme_light_surface_container_high
+            }
+        )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
         val initHsv = remember(initialColor) {
@@ -196,6 +218,7 @@ fun ComposeColorPickerSheet(
         var alpha by remember(initialColor) { mutableFloatStateOf(AndroidColor.alpha(initialColor) / 255f) }
         var selectedTab by remember { mutableIntStateOf(0) }
 
+        val opaqueColorInt = AndroidColor.HSVToColor(255, floatArrayOf(hue, saturation, value))
         val currentColorInt = AndroidColor.HSVToColor(
             (alpha * 255f).toInt().coerceIn(0, 255),
             floatArrayOf(hue, saturation, value),
@@ -223,6 +246,14 @@ fun ComposeColorPickerSheet(
         }
         val hasColorsTab = !scId.isNullOrBlank()
         val hasThemesTab = !scId.isNullOrBlank() && isMaterial3Enabled && onAttrSelected != null
+        val tabs = remember(hasColorsTab, hasThemesTab) {
+            buildList {
+                add(PickerTab(0, "Picker"))
+                add(PickerTab(1, "Presets"))
+                if (hasColorsTab) add(PickerTab(2, "Colors"))
+                if (hasThemesTab) add(PickerTab(3, "Themes"))
+            }
+        }
         val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
         ModalBottomSheet(
@@ -232,15 +263,15 @@ fun ComposeColorPickerSheet(
             containerColor = sheetColor,
             contentColor = colors.onSurface,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            dragHandle = { BottomSheetDefaults.DragHandle() },
+            dragHandle = { BottomSheetDefaults.DragHandle(color = colors.outlineVariant) },
         ) {
             ApplyBottomSheetNavScrim()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
-                    .padding(horizontal = if (isLandscape) 16.dp else 20.dp)
-                    .padding(bottom = if (isLandscape) 12.dp else 24.dp),
+                    .padding(horizontal = if (isLandscape) 18.dp else 20.dp)
+                    .padding(bottom = if (isLandscape) 12.dp else 22.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -250,240 +281,291 @@ fun ComposeColorPickerSheet(
                     Text(
                         text = "Color Picker",
                         color = colors.onSurface,
-                        fontSize = if (isLandscape) 18.sp else 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = if (isLandscape) 18.sp else 20.sp,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     if (isLandscape) {
+                        SegmentedPickerTabs(
+                            tabs = tabs,
+                            selectedTab = selectedTab,
+                            containerColor = cardColor,
+                            selectedColor = elevatedColor,
+                            onSelect = { selectedTab = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = cardColor,
+                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(start = 5.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            FilterChip(
-                                selected = selectedTab == 0,
-                                onClick = { selectedTab = 0 },
-                                label = { Text("Picker") },
+                            CheckerColorSwatch(
+                                color = currentColorInt,
+                                size = 18.dp,
+                                cornerRadius = 5.dp,
                             )
-                            FilterChip(
-                                selected = selectedTab == 1,
-                                onClick = { selectedTab = 1 },
-                                label = { Text("Presets") },
+                            Text(
+                                text = currentHex,
+                                color = colors.onSurface,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Medium,
                             )
-                            if (hasColorsTab) {
-                                FilterChip(
-                                    selected = selectedTab == 2,
-                                    onClick = { selectedTab = 2 },
-                                    label = { Text("Colors") },
-                                )
-                            }
-                            if (hasThemesTab) {
-                                FilterChip(
-                                    selected = selectedTab == 3,
-                                    onClick = { selectedTab = 3 },
-                                    label = { Text("Themes") },
-                                )
-                            }
                         }
                     }
                 }
 
                 if (!isLandscape) {
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                    FilterChip(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        label = { Text("Picker") },
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SegmentedPickerTabs(
+                        tabs = tabs,
+                        selectedTab = selectedTab,
+                        containerColor = cardColor,
+                        selectedColor = elevatedColor,
+                        onSelect = { selectedTab = it },
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    FilterChip(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        label = { Text("Presets") },
-                    )
-                    if (hasColorsTab) {
-                        FilterChip(
-                            selected = selectedTab == 2,
-                            onClick = { selectedTab = 2 },
-                            label = { Text("Colors") },
-                        )
-                    }
-                    if (hasThemesTab) {
-                        FilterChip(
-                            selected = selectedTab == 3,
-                            onClick = { selectedTab = 3 },
-                            label = { Text("Themes") },
-                        )
-                    }
-                    }
                 }
 
-                Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
+                Spacer(modifier = Modifier.height(if (isLandscape) 10.dp else 14.dp))
 
                 when (selectedTab) {
                     0 -> {
                         val pickerControls: @Composable () -> Unit = {
-                            HueBar(
-                                hue = hue,
-                                onHueChange = { hue = it },
-                            )
-
-                            Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
-
-                            Text(
-                                text = "Opacity (${(alpha * 100).toInt()}%)",
-                                color = colors.onSurfaceVariant,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Slider(
-                                value = alpha,
-                                onValueChange = { alpha = it },
-                                valueRange = 0f..1f,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Color(currentColorInt),
-                                    activeTrackColor = Color(currentColorInt).copy(alpha = 0.8f),
-                                ),
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp),
                             ) {
-                                Surface(
-                                    modifier = Modifier.size(52.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = Color(currentColorInt),
-                                    border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.4f)),
-                                ) {}
-                                OutlinedTextField(
-                                    value = hexInput,
-                                    onValueChange = { raw ->
-                                        hexInput = raw
-                                        parseColorSafely(raw)?.let { parsed ->
-                                            val hsv = FloatArray(3)
-                                            AndroidColor.colorToHSV(parsed, hsv)
-                                            hue = hsv[0]
-                                            saturation = hsv[1]
-                                            value = hsv[2]
-                                            alpha = AndroidColor.alpha(parsed) / 255f
-                                        }
-                                    },
-                                    label = { Text("Hex color") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f),
+                                HueBar(
+                                    hue = hue,
+                                    onHueChange = { hue = it },
                                 )
-                                IconButton(
-                                    onClick = {
-                                        if (!savedColors.contains(currentColorInt)) {
-                                            val updated = listOf(currentColorInt) + savedColors
-                                            saveCustomColorsList(updated)
-                                            savedColors = updated
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.BookmarkAdd,
-                                        contentDescription = "Save color",
-                                        tint = colors.primary,
-                                    )
-                                }
-                            }
 
-                            if (allowTransparent || allowNone) {
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (allowTransparent) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                if (onTransparentSelected != null) {
-                                                    onTransparentSelected()
-                                                } else {
-                                                    onColorSelected(AndroidColor.TRANSPARENT, "TRANSPARENT")
-                                                }
-                                            },
-                                            shape = RoundedCornerShape(12.dp),
-                                        ) {
-                                            Text("Transparent")
-                                        }
-                                    }
-                                    if (allowNone) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                if (onNoneSelected != null) {
-                                                    onNoneSelected()
-                                                } else {
-                                                    onColorSelected(0, "NONE")
-                                                }
-                                            },
-                                            shape = RoundedCornerShape(12.dp),
-                                        ) {
-                                            Text("None")
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (savedColors.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = "Saved colors",
-                                        color = colors.onSurface,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            CustomColorManager.clearAll()
-                                            savedColors = emptyList()
-                                        },
-                                        modifier = Modifier.size(30.dp),
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = "Clear saved",
-                                            tint = colors.error,
-                                            modifier = Modifier.size(18.dp),
+                                        Text(
+                                            text = "Opacity",
+                                            color = colors.onSurfaceVariant,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                        Text(
+                                            text = "${(alpha * 100).toInt()}%",
+                                            color = colors.onSurface,
+                                            fontSize = 12.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Medium,
                                         )
                                     }
+                                    AlphaBar(
+                                        alpha = alpha,
+                                        baseColor = opaqueColorInt,
+                                        onAlphaChange = { alpha = it },
+                                    )
                                 }
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = cardColor,
+                                    border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    savedColors.forEach { saved ->
-                                        Surface(
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        CheckerColorSwatch(
+                                            color = currentColorInt,
+                                            size = 34.dp,
+                                            cornerRadius = 8.dp,
+                                            borderColor = colors.outlineVariant.copy(alpha = 0.6f),
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "HEX",
+                                                color = colors.onSurfaceVariant,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Medium,
+                                            )
+                                            BasicTextField(
+                                                value = hexInput,
+                                                onValueChange = { raw ->
+                                                    hexInput = raw
+                                                    parseColorSafely(raw)?.let { parsed ->
+                                                        val hsv = FloatArray(3)
+                                                        AndroidColor.colorToHSV(parsed, hsv)
+                                                        hue = hsv[0]
+                                                        saturation = hsv[1]
+                                                        value = hsv[2]
+                                                        alpha = AndroidColor.alpha(parsed) / 255f
+                                                    }
+                                                },
+                                                singleLine = true,
+                                                textStyle = TextStyle(
+                                                    color = colors.onSurface,
+                                                    fontSize = 15.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                cursorBrush = SolidColor(colors.primary),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                        IconButton(
                                             onClick = {
-                                                val hsv = FloatArray(3)
-                                                AndroidColor.colorToHSV(saved, hsv)
-                                                hue = hsv[0]
-                                                saturation = hsv[1]
-                                                value = hsv[2]
-                                                alpha = AndroidColor.alpha(saved) / 255f
+                                                clipboardManager.setText(AnnotatedString(currentHex))
+                                                SketchwareUtil.toast("Copied $currentHex")
                                             },
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = Color(saved),
-                                            border = BorderStroke(1.dp, colors.outline.copy(alpha = 0.4f)),
-                                            modifier = Modifier.size(34.dp),
-                                        ) {}
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ContentCopy,
+                                                contentDescription = "Copy hex",
+                                                tint = colors.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                if (!savedColors.contains(currentColorInt)) {
+                                                    val updated = listOf(currentColorInt) + savedColors
+                                                    saveCustomColorsList(updated)
+                                                    savedColors = updated
+                                                }
+                                            },
+                                            modifier = Modifier.size(36.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.BookmarkAdd,
+                                                contentDescription = "Save color",
+                                                tint = colors.primary,
+                                                modifier = Modifier.size(19.dp),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (allowTransparent || allowNone) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        if (allowTransparent) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    if (onTransparentSelected != null) {
+                                                        onTransparentSelected()
+                                                    } else {
+                                                        onColorSelected(AndroidColor.TRANSPARENT, "TRANSPARENT")
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(38.dp),
+                                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                            ) {
+                                                Text("Transparent", fontSize = 12.sp)
+                                            }
+                                        }
+                                        if (allowNone) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    if (onNoneSelected != null) {
+                                                        onNoneSelected()
+                                                    } else {
+                                                        onColorSelected(0, "NONE")
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(38.dp),
+                                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                            ) {
+                                                Text("None", fontSize = 12.sp)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (savedColors.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = "Saved",
+                                                color = colors.onSurfaceVariant,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            IconButton(
+                                                onClick = {
+                                                    CustomColorManager.clearAll()
+                                                    savedColors = emptyList()
+                                                },
+                                                modifier = Modifier.size(26.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.DeleteOutline,
+                                                    contentDescription = "Clear saved",
+                                                    tint = colors.error,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            savedColors.forEach { saved ->
+                                                Surface(
+                                                    onClick = {
+                                                        val hsv = FloatArray(3)
+                                                        AndroidColor.colorToHSV(saved, hsv)
+                                                        hue = hsv[0]
+                                                        saturation = hsv[1]
+                                                        value = hsv[2]
+                                                        alpha = AndroidColor.alpha(saved) / 255f
+                                                    },
+                                                    shape = RoundedCornerShape(7.dp),
+                                                    color = Color.Transparent,
+                                                ) {
+                                                    CheckerColorSwatch(
+                                                        color = saved,
+                                                        size = 30.dp,
+                                                        cornerRadius = 7.dp,
+                                                        borderColor = if (saved == currentColorInt) {
+                                                            colors.primary
+                                                        } else {
+                                                            colors.outlineVariant.copy(alpha = 0.5f)
+                                                        },
+                                                        borderWidth = if (saved == currentColorInt) 2.dp else 1.dp,
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -502,7 +584,7 @@ fun ComposeColorPickerSheet(
                                         hue = hue,
                                         saturation = saturation,
                                         value = value,
-                                        panelHeight = 160.dp,
+                                        panelHeight = 162.dp,
                                         onChange = { s, v ->
                                             saturation = s
                                             value = v
@@ -529,15 +611,13 @@ fun ComposeColorPickerSheet(
                                     hue = hue,
                                     saturation = saturation,
                                     value = value,
-                                    panelHeight = 200.dp,
+                                    panelHeight = 196.dp,
                                     onChange = { s, v ->
                                         saturation = s
                                         value = v
                                     },
                                 )
-
                                 Spacer(modifier = Modifier.height(14.dp))
-
                                 pickerControls()
                             }
                         }
@@ -550,14 +630,16 @@ fun ComposeColorPickerSheet(
                                 .fillMaxWidth()
                                 .then(
                                     if (isLandscape) Modifier.heightIn(max = 172.dp)
-                                    else Modifier.height(300.dp)
+                                    else Modifier.height(296.dp)
                                 ),
                             contentPadding = PaddingValues(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(PRESET_COLORS) { preset ->
                                 val selected = preset == currentColorInt
+                                val swatchColor = Color(preset)
+                                val checkTint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White
                                 Surface(
                                     onClick = {
                                         val hsv = FloatArray(3)
@@ -569,14 +651,25 @@ fun ComposeColorPickerSheet(
                                         selectedTab = 0
                                     },
                                     shape = RoundedCornerShape(8.dp),
-                                    color = Color(preset),
+                                    color = swatchColor,
                                     border = if (selected) {
-                                        BorderStroke(3.dp, colors.onSurface)
+                                        BorderStroke(2.dp, colors.onSurface)
                                     } else {
-                                        BorderStroke(1.dp, colors.outline.copy(alpha = 0.25f))
+                                        BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f))
                                     },
-                                    modifier = Modifier.size(40.dp),
-                                ) {}
+                                    modifier = Modifier.size(42.dp),
+                                ) {
+                                    if (selected) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = checkTint,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -587,22 +680,22 @@ fun ComposeColorPickerSheet(
                                 .fillMaxWidth()
                                 .then(
                                     if (isLandscape) Modifier.heightIn(max = 172.dp)
-                                    else Modifier.height(300.dp)
+                                    else Modifier.height(296.dp)
                                 ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             if (projectColors.isEmpty()) {
                                 item {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 40.dp),
+                                            .padding(vertical = 44.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
                                             text = "No colors found in colors.xml",
                                             color = colors.onSurfaceVariant,
-                                            fontSize = 14.sp,
+                                            fontSize = 13.sp,
                                         )
                                     }
                                 }
@@ -616,35 +709,37 @@ fun ComposeColorPickerSheet(
                                                 onColorSelected(entry.value, formatHexColor(entry.value))
                                             }
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        shape = RoundedCornerShape(12.dp),
                                         color = cardColor,
+                                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.3f)),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            DualColorSwatch(
-                                                lightColor = Color(entry.value),
-                                                darkColor = entry.nightValue?.let { Color(it) },
-                                                borderColor = colors.outline.copy(alpha = 0.3f),
-                                                dividerColor = cardColor,
+                                            CheckerColorSwatch(
+                                                color = entry.value,
+                                                size = 28.dp,
+                                                cornerRadius = 7.dp,
+                                                borderColor = colors.outlineVariant.copy(alpha = 0.45f),
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = entry.name,
                                                 color = colors.onSurface,
                                                 fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f),
                                             )
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = if (entry.nightValue != null) {
-                                                    "${formatHexColor(entry.value)} / ${formatHexColor(entry.nightValue)}"
-                                                } else {
-                                                    formatHexColor(entry.value)
-                                                },
+                                                text = formatHexColor(entry.value),
                                                 color = colors.onSurfaceVariant,
                                                 fontSize = 11.sp,
+                                                fontFamily = FontFamily.Monospace,
                                             )
                                         }
                                     }
@@ -659,48 +754,50 @@ fun ComposeColorPickerSheet(
                                 .fillMaxWidth()
                                 .then(
                                     if (isLandscape) Modifier.heightIn(max = 172.dp)
-                                    else Modifier.height(300.dp)
+                                    else Modifier.height(296.dp)
                                 ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             items(themeAttrs, key = { "attr_${it.name}" }) { entry ->
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     if (entry.section != null) {
                                         Text(
-                                            text = entry.section,
+                                            text = entry.section.uppercase(),
                                             color = colors.primary,
-                                            fontSize = 12.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 4.dp),
+                                            letterSpacing = 0.6.sp,
+                                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                                         )
                                     }
-                                    val attrPair = remember(entry.name, scId, context) {
-                                        resolveAttrPreviewColors(context, scId, entry.name)
+                                    val attrColor = remember(entry.name, context) {
+                                        resolveAttrPreviewColor(context, entry.name)
                                     }
-                                    val lightColor = attrPair.first
-                                    val darkColor = attrPair.second
-                                    val selectedPreview = if (dark) darkColor ?: lightColor else lightColor ?: darkColor
                                     Surface(
-                                        onClick = { onAttrSelected?.invoke(entry.name, selectedPreview ?: currentColorInt) },
-                                        shape = RoundedCornerShape(14.dp),
+                                        onClick = { onAttrSelected?.invoke(entry.name, attrColor ?: currentColorInt) },
+                                        shape = RoundedCornerShape(12.dp),
                                         color = cardColor,
+                                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.3f)),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            DualColorSwatch(
-                                                lightColor = Color(lightColor ?: currentColorInt),
-                                                darkColor = darkColor?.let { Color(it) },
-                                                borderColor = colors.outline.copy(alpha = 0.3f),
-                                                dividerColor = cardColor,
+                                            CheckerColorSwatch(
+                                                color = attrColor ?: currentColorInt,
+                                                size = 28.dp,
+                                                cornerRadius = 7.dp,
+                                                borderColor = colors.outlineVariant.copy(alpha = 0.45f),
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = "?attr/${entry.name}",
                                                 color = colors.onSurface,
-                                                fontSize = 14.sp,
+                                                fontSize = 13.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
@@ -715,28 +812,119 @@ fun ComposeColorPickerSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
                             .height(if (isLandscape) 42.dp else 48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f)),
                     ) {
-                        Text("Cancel")
+                        Text("Cancel", fontWeight = FontWeight.Medium)
                     }
                     Button(
                         onClick = { onColorSelected(currentColorInt, currentHex) },
                         modifier = Modifier
                             .weight(1f)
                             .height(if (isLandscape) 42.dp else 48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text("Select")
+                        Text("Select", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SegmentedPickerTabs(
+    tabs: List<PickerTab>,
+    selectedTab: Int,
+    containerColor: Color,
+    selectedColor: Color,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            tabs.forEach { tab ->
+                val selected = selectedTab == tab.index
+                val bg by animateColorAsState(
+                    targetValue = if (selected) selectedColor else Color.Transparent,
+                    label = "tabBg",
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                    label = "tabFg",
+                )
+                Surface(
+                    onClick = { onSelect(tab.index) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = bg,
+                    border = if (selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)) else null,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = tab.label,
+                            color = fg,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckerColorSwatch(
+    color: Int,
+    size: Dp,
+    cornerRadius: Dp,
+    borderColor: Color = Color.Transparent,
+    borderWidth: Dp = 1.dp,
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .border(borderWidth, borderColor, shape),
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val cell = (this.size.minDimension / 4f).coerceAtLeast(3f)
+            val cols = (this.size.width / cell).toInt() + 1
+            val rows = (this.size.height / cell).toInt() + 1
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    drawRect(
+                        color = if ((r + c) % 2 == 0) Color(0xFFD0D0D0) else Color(0xFFFFFFFF),
+                        topLeft = Offset(c * cell, r * cell),
+                        size = Size(cell, cell),
+                    )
+                }
+            }
+            drawRect(color = Color(color))
         }
     }
 }
@@ -746,15 +934,18 @@ private fun SaturationValuePanel(
     hue: Float,
     saturation: Float,
     value: Float,
-    panelHeight: Dp = 200.dp,
+    panelHeight: Dp = 196.dp,
     onChange: (saturation: Float, value: Float) -> Unit,
 ) {
     val hueColor = Color.hsv(hue, 1f, 1f)
+    val selectedColor = Color.hsv(hue, saturation, value)
+    val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(panelHeight)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, outline, RoundedCornerShape(16.dp))
             .pointerInput(hue) {
                 detectTapGestures { offset ->
                     val s = (offset.x / size.width).coerceIn(0f, 1f)
@@ -774,17 +965,22 @@ private fun SaturationValuePanel(
         Canvas(modifier = Modifier.matchParentSize()) {
             drawRect(brush = Brush.horizontalGradient(listOf(Color.White, hueColor)))
             drawRect(brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-            val cx = saturation * size.width
-            val cy = (1f - value) * size.height
+            val cx = (saturation * size.width).coerceIn(10f, size.width - 10f)
+            val cy = ((1f - value) * size.height).coerceIn(10f, size.height - 10f)
             drawCircle(
-                color = Color.White,
-                radius = 10.dp.toPx(),
+                color = selectedColor,
+                radius = 9.dp.toPx(),
                 center = Offset(cx, cy),
-                style = Stroke(width = 3.dp.toPx()),
             )
             drawCircle(
-                color = Color.Black.copy(alpha = 0.45f),
-                radius = 11.5.dp.toPx(),
+                color = Color.White,
+                radius = 9.5.dp.toPx(),
+                center = Offset(cx, cy),
+                style = Stroke(width = 2.5.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.35f),
+                radius = 11.dp.toPx(),
                 center = Offset(cx, cy),
                 style = Stroke(width = 1.dp.toPx()),
             )
@@ -808,11 +1004,14 @@ private fun HueBar(
             Color.hsv(360f, 1f, 1f),
         )
     }
+    val thumbColor = Color.hsv(hue.coerceIn(0f, 360f), 1f, 1f)
+    val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(26.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .height(22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .border(1.dp, outline, RoundedCornerShape(11.dp))
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val next = ((offset.x / size.width) * 360f).coerceIn(0f, 360f)
@@ -829,12 +1028,87 @@ private fun HueBar(
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawRect(brush = Brush.horizontalGradient(hueGradient))
-            val cx = (hue / 360f).coerceIn(0f, 1f) * size.width
+            val r = (size.height / 2f) - 2.dp.toPx()
+            val cx = ((hue / 360f).coerceIn(0f, 1f) * (size.width - r * 2)) + r
+            drawCircle(
+                color = thumbColor,
+                radius = r,
+                center = Offset(cx, size.height / 2f),
+            )
             drawCircle(
                 color = Color.White,
-                radius = 11.dp.toPx(),
+                radius = r,
                 center = Offset(cx, size.height / 2f),
-                style = Stroke(width = 3.dp.toPx()),
+                style = Stroke(width = 2.5.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.3f),
+                radius = r + 1.2.dp.toPx(),
+                center = Offset(cx, size.height / 2f),
+                style = Stroke(width = 0.8.dp.toPx()),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlphaBar(
+    alpha: Float,
+    baseColor: Int,
+    onAlphaChange: (Float) -> Unit,
+) {
+    val solid = Color(baseColor)
+    val thumbFill = solid.copy(alpha = alpha.coerceIn(0f, 1f))
+    val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .border(1.dp, outline, RoundedCornerShape(11.dp))
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onAlphaChange((offset.x / size.width).coerceIn(0f, 1f))
+                }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    onAlphaChange((change.position.x / size.width).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val cell = size.height / 2f
+            val cols = (size.width / cell).toInt() + 1
+            for (r in 0..1) {
+                for (c in 0 until cols) {
+                    drawRect(
+                        color = if ((r + c) % 2 == 0) Color(0xFFD0D0D0) else Color(0xFFFFFFFF),
+                        topLeft = Offset(c * cell, r * cell),
+                        size = Size(cell, cell),
+                    )
+                }
+            }
+            drawRect(brush = Brush.horizontalGradient(listOf(Color.Transparent, solid)))
+            val r = (size.height / 2f) - 2.dp.toPx()
+            val cx = (alpha.coerceIn(0f, 1f) * (size.width - r * 2)) + r
+            drawCircle(
+                color = thumbFill,
+                radius = r,
+                center = Offset(cx, size.height / 2f),
+            )
+            drawCircle(
+                color = Color.White,
+                radius = r,
+                center = Offset(cx, size.height / 2f),
+                style = Stroke(width = 2.5.dp.toPx()),
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.3f),
+                radius = r + 1.2.dp.toPx(),
+                center = Offset(cx, size.height / 2f),
+                style = Stroke(width = 0.8.dp.toPx()),
             )
         }
     }
@@ -877,104 +1151,34 @@ private fun saveCustomColorsList(colors: List<Int>) {
     CustomColorManager.saveCustomColors(encoded)
 }
 
-@Composable
-private fun DualColorSwatch(
-    lightColor: Color,
-    darkColor: Color?,
-    borderColor: Color,
-    dividerColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.size(28.dp),
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, borderColor),
-        color = if (darkColor == null) lightColor else dividerColor,
-    ) {
-        if (darkColor != null) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(28.dp)
-                        .background(lightColor),
-                )
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .height(28.dp)
-                        .background(dividerColor),
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(28.dp)
-                        .background(darkColor),
-                )
-            }
-        }
-    }
-}
-
 private fun loadProjectColors(context: Context, scId: String): List<ProjectColorEntry> {
     return try {
-        val manager = ColorsEditorManager(scId)
+        val manager = ColorsEditorManager()
         val colorsPath = wq.b(scId) + "/files/resource/values/colors.xml"
         val xmlContent = FileUtil.readFileIfExist(colorsPath)
         if (xmlContent.isNullOrBlank()) return emptyList()
-        val nightPath = wq.b(scId) + "/files/resource/values-night/colors.xml"
-        val nightXml = FileUtil.readFileIfExist(nightPath)
-        val nightMap = HashMap<String, Int>()
-        if (!nightXml.isNullOrBlank()) {
-            val nightList = ArrayList<ColorModel>()
-            manager.parseColorsXML(nightList, nightXml)
-            nightList.forEach { model ->
-                val name = model.colorName ?: return@forEach
-                val rawNight = manager.getColorValue(context.applicationContext, model.colorValue, 3, true)
-                val parsedNight = try {
-                    PropertiesUtil.parseColor(rawNight)
-                } catch (_: Exception) {
-                    null
-                }
-                if (parsedNight != null) {
-                    nightMap[name] = parsedNight
-                }
-            }
-        }
         val list = ArrayList<ColorModel>()
         manager.parseColorsXML(list, xmlContent)
         list.mapNotNull { model ->
             val name = model.colorName ?: return@mapNotNull null
-            val rawValue = manager.getColorValue(context.applicationContext, model.colorValue, 3, false)
+            val rawValue = manager.getColorValue(context.applicationContext, model.colorValue, 3)
             val parsed = try {
                 PropertiesUtil.parseColor(rawValue)
             } catch (_: Exception) {
                 return@mapNotNull null
             }
-            ProjectColorEntry(name = name, value = parsed, nightValue = nightMap[name])
+            ProjectColorEntry(name = name, value = parsed)
         }
     } catch (_: Exception) {
         emptyList()
     }
 }
 
-private fun resolveAttrPreviewColors(context: Context, scId: String?, attrName: String): Pair<Int?, Int?> {
+private fun resolveAttrPreviewColor(context: Context, attrName: String): Int? {
     return try {
-        val manager = if (scId.isNullOrBlank()) ColorsEditorManager() else ColorsEditorManager(scId)
-        val lightHex = manager.getColorValue(context, "?attr/$attrName", 3, false)
-        val darkHex = manager.getColorValue(context, "?attr/$attrName", 3, true)
-        val light = try {
-            PropertiesUtil.parseColor(lightHex)
-        } catch (_: Exception) {
-            null
-        }
-        val dark = try {
-            PropertiesUtil.parseColor(darkHex)
-        } catch (_: Exception) {
-            null
-        }
-        Pair(light, dark)
+        val hex = ColorsEditorManager().getColorValue(context, "?attr/$attrName", 3)
+        PropertiesUtil.parseColor(hex)
     } catch (_: Exception) {
-        Pair(null, null)
+        null
     }
 }

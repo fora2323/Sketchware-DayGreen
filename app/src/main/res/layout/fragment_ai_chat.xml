@@ -3,18 +3,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/chat_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
 
-    <!-- Chat messages scroll behind the floating input box -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_chat"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="130dp" />
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="136dp" />
 
     <ScrollView
         android:id="@+id/ll_empty_state"
@@ -22,24 +22,41 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:paddingStart="24dp"
-        android:paddingTop="36dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="130dp">
+        android:paddingStart="20dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="136dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Greeting section matching Studio Bot -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_mtrl_android"
+                    app:tint="?attr/colorPrimary" />
+            </com.google.android.material.card.MaterialCardView>
+
             <TextView
                 android:id="@+id/tv_greeting_hi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Hi, Developer"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="34sp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -49,98 +66,109 @@
                 android:layout_marginTop="4dp"
                 android:text="What can I help you build today?"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="22sp" />
+                android:textSize="16sp" />
 
-            <!-- Flexible space so prompts sit above the input card just like the screenshot -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:minHeight="48dp" />
+                android:minHeight="40dp" />
 
-            <!-- Prompts to try -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:text="Prompts to try"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp"
+                android:layout_marginStart="2dp"
+                android:layout_marginBottom="10dp"
+                android:letterSpacing="0.04"
+                android:text="SUGGESTIONS"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_prompt_1"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:gravity="start|center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minHeight="46dp"
+                android:paddingStart="16dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp"
                 android:text="Fix the warnings and errors in the current file"
                 android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="13sp"
-                app:cornerRadius="8dp"
-                app:strokeColor="?attr/colorPrimary"
+                app:backgroundTint="?attr/colorSurfaceContainer"
+                app:cornerRadius="14dp"
+                app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_prompt_2"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
                 android:gravity="start|center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minHeight="46dp"
+                android:paddingStart="16dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp"
                 android:text="Add documentation to my current file"
                 android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="13sp"
-                app:cornerRadius="8dp"
-                app:strokeColor="?attr/colorPrimary"
+                app:backgroundTint="?attr/colorSurfaceContainer"
+                app:cornerRadius="14dp"
+                app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_prompt_3"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="start|center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minHeight="46dp"
+                android:paddingStart="16dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="10dp"
                 android:text="Explain this code to me"
                 android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="13sp"
-                app:cornerRadius="8dp"
-                app:strokeColor="?attr/colorPrimary"
+                app:backgroundTint="?attr/colorSurfaceContainer"
+                app:cornerRadius="14dp"
+                app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- Scroll to bottom pill button matching Image 1 -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/btn_scroll_to_bottom"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_above="@+id/cv_input"
         android:layout_centerHorizontal="true"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="10dp"
         android:visibility="gone"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="3dp"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="2dp"
         app:strokeColor="?attr/colorOutlineVariant"
         app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
+            android:paddingStart="14dp"
             android:paddingEnd="10dp">
 
             <TextView
@@ -156,52 +184,52 @@
                 android:layout_height="16dp"
                 android:layout_marginStart="4dp"
                 android:src="@drawable/ic_arrow_drop_down_24px"
-                app:tint="?attr/colorOnSurface" />
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Floating Bottom Input Container -->
     <LinearLayout
         android:id="@+id/cv_input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:background="?attr/colorSurface"
         android:orientation="vertical"
         android:paddingStart="12dp"
+        android:paddingTop="6dp"
         android:paddingEnd="12dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_apply"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:text="Apply changes to project"
             android:textAllCaps="false"
             android:visibility="gone"
-            app:cornerRadius="10dp" />
+            app:cornerRadius="14dp" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
-            app:cardCornerRadius="14dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainer"
+            app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
-            app:strokeColor="?attr/colorPrimary"
-            app:strokeWidth="1.5dp">
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="14dp"
+                android:paddingStart="16dp"
                 android:paddingTop="12dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="10dp">
 
-                <!-- Attachment chips container -->
                 <HorizontalScrollView
                     android:id="@+id/hsv_attachments"
                     android:layout_width="match_parent"
@@ -225,20 +253,21 @@
                     android:layout_height="wrap_content"
                     android:background="@null"
                     android:gravity="top|start"
-                    android:hint="Ask AI, @ to mention, /plan and other / commands"
+                    android:hint="Ask anything, @ mention, / commands"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLines="6"
-                    android:minLines="2"
+                    android:minLines="1"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="4dp"
                     android:textColor="?attr/colorOnSurface"
                     android:textColorHint="?attr/colorOnSurfaceVariant"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
                 <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp">
 
-                    <!-- Left: Attachment and Settings icons -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -249,27 +278,26 @@
 
                         <ImageButton
                             android:id="@+id/btn_link"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Add attachment"
-                            android:padding="5dp"
+                            android:padding="6dp"
                             android:src="@drawable/ic_mtrl_add"
                             app:tint="?attr/colorOnSurfaceVariant" />
 
                         <ImageButton
                             android:id="@+id/btn_settings"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:layout_marginStart="4dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="2dp"
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="Agent settings"
-                            android:padding="5dp"
+                            android:padding="7dp"
                             android:src="@drawable/ic_mtrl_settings"
                             app:tint="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
-                    <!-- Right: Model Selector & Send/Stop Button -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -278,45 +306,52 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <!-- Model Selector (no text clipping) -->
-                        <LinearLayout
-                            android:id="@+id/btn_model"
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="4dp">
+                            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
 
-                            <TextView
-                                android:id="@+id/tv_model_name"
+                            <LinearLayout
+                                android:id="@+id/btn_model"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:includeFontPadding="false"
-                                android:text="Gemini 3.5 Flash"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="12sp" />
+                                android:layout_height="match_parent"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="10dp"
+                                android:paddingEnd="6dp">
 
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:layout_marginStart="2dp"
-                                android:src="@drawable/ic_arrow_drop_down_24px"
-                                app:tint="?attr/colorOnSurfaceVariant" />
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_model_name"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:includeFontPadding="false"
+                                    android:text="Gemini 3.5 Flash"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="12sp" />
+
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:layout_marginStart="2dp"
+                                    android:src="@drawable/ic_arrow_drop_down_24px"
+                                    app:tint="?attr/colorOnSurfaceVariant" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
 
                         <com.google.android.material.card.MaterialCardView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:layout_marginStart="6dp"
-                            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-                            app:cardCornerRadius="8dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
+                            app:cardBackgroundColor="?attr/colorPrimary"
+                            app:cardCornerRadius="17dp"
                             app:cardElevation="0dp"
-                            app:strokeColor="?attr/colorOutlineVariant"
-                            app:strokeWidth="1dp">
+                            app:strokeWidth="0dp">
 
                             <ImageButton
                                 android:id="@+id/btn_send"
@@ -324,9 +359,9 @@
                                 android:layout_height="match_parent"
                                 android:background="?attr/selectableItemBackgroundBorderless"
                                 android:contentDescription="Send"
-                                android:padding="6dp"
+                                android:padding="7dp"
                                 android:src="@drawable/ic_send_plane"
-                                app:tint="?attr/colorOnSurfaceVariant" />
+                                app:tint="?attr/colorOnPrimary" />
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
                 </RelativeLayout>

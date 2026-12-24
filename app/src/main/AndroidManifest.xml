@@ -293,7 +293,7 @@
             android:name="com.besome.sketch.editor.manage.library.googlemap.ManageGoogleMapActivity"
             android:configChanges="orientation|screenSize" />
         <activity
-            android:name="dev.aldi.sayuti.editor.manage.ManageLocalLibraryActivity"
+            android:name="org.sketchware.daygreen.libraries.activities.ManageLocalLibraryActivity"
             android:configChanges="orientation|screenSize" />
         <activity
             android:name="mod.agus.jcoderz.editor.manage.permission.ManagePermissionActivity"
