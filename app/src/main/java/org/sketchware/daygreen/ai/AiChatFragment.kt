@@ -543,13 +543,16 @@ class AiChatFragment : Fragment() {
         }
 
         val finalPrompt = promptBuilder.toString()
+        val previews = attachedList.map {
+            ChatAdapter.AttachmentPreview(name = it.name, isImage = it.isImage, bitmap = it.bitmap)
+        }
 
         binding.etInput.setText("")
         attachedList.clear()
         binding.llAttachments.removeAllViews()
         binding.hsvAttachments.visibility = View.GONE
 
-        adapter.add(ChatAdapter.ChatMessage.user(text))
+        adapter.add(ChatAdapter.ChatMessage.user(text, previews))
         adapter.updateStatus("Thinking...")
         scrollToBottom()
         setBusy(true)

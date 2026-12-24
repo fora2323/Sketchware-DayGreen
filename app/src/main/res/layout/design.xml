@@ -189,6 +189,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             app:icon="@drawable/ic_mtrl_run"
+                            app:iconTint="?attr/colorOnPrimary"
                             android:text="Run"/>
 
                         <com.google.android.material.button.MaterialButton
@@ -196,7 +197,8 @@
                             style="?attr/materialSplitButtonIconFilledStyle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            app:icon="@drawable/ic_mtrl_arrow_down" />
+                            app:icon="@drawable/ic_mtrl_arrow_down"
+                            app:iconTint="?attr/colorOnPrimary" />
                     </com.google.android.material.button.MaterialSplitButton>
                 </LinearLayout>
             </LinearLayout>

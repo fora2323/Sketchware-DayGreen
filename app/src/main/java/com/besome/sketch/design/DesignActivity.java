@@ -114,7 +114,7 @@ import mod.hey.studios.activity.managers.git.ManageGitFragment;
 import mod.hey.studios.code.SrcCodeEditor;
 import mod.hey.studios.compiler.kotlin.KotlinCompilerBridge;
 import mod.hey.studios.project.custom_blocks.CustomBlocksDialog;
-import mod.hey.studios.project.proguard.ManageProguardActivity;
+import org.sketchware.daygreen.proguard.activities.ManageProguardActivity;
 import mod.hey.studios.project.proguard.ProguardHandler;
 import mod.hey.studios.project.stringfog.ManageStringFogFragment;
 import mod.hey.studios.project.stringfog.StringfogHandler;

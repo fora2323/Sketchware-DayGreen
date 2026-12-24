@@ -318,7 +318,7 @@
             android:name="mod.hey.studios.code.SrcCodeEditor"
             android:configChanges="orientation|screenSize" />
         <activity
-            android:name="mod.hey.studios.project.proguard.ManageProguardActivity"
+            android:name="org.sketchware.daygreen.proguard.activities.ManageProguardActivity"
             android:configChanges="orientation|screenSize" />
         <activity
             android:name="org.sketchware.daygreen.manifest.activities.ManifestManagerActivity"
