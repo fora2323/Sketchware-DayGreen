@@ -5,7 +5,7 @@ import android.util.Log;
 import java.lang.reflect.Type;
 import java.util.Map;
 
-import com.google.common.reflect.TypeToken;
+import com.google.gson.reflect.TypeToken;
 import com.google.gson.Gson;
 
 import extensions.anbui.daydream.configs.Configs;
