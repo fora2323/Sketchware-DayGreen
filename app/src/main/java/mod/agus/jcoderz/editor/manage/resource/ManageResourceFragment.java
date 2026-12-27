@@ -154,7 +154,8 @@ public class ManageResourceFragment extends Fragment {
         }
 
         executor.execute(() -> {
-            ArrayList<String> resourceFile = frc.getResourceFile(str);
+            ArrayList<String> resourceFile = new ArrayList<>();
+            FileUtil.listDir(str, resourceFile);
             //noinspection Java8ListSort
             Collections.sort(resourceFile, String.CASE_INSENSITIVE_ORDER);
 
@@ -163,6 +164,7 @@ public class ManageResourceFragment extends Fragment {
                     return;
                 }
 
+                frc.listFileResource = new ArrayList<>(resourceFile);
                 binding.loadingProgress.setVisibility(View.GONE);
                 adapter = new CustomAdapter(resourceFile);
                 binding.filesListRecyclerView.setAdapter(adapter);
@@ -358,13 +360,13 @@ public class ManageResourceFragment extends Fragment {
         inputText.requestFocus();
     }
 
-    private void showDeleteDialog(int position) {
+    private void showDeleteDialog(String path) {
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Delete " + Uri.fromFile(new File(adapter.getItem(position))).getLastPathSegment() + "?")
-                .setMessage("Are you sure you want to delete this " + (FileUtil.isDirectory(adapter.getItem(position)) ? "folder" : "file") + "? "
+                .setTitle("Delete " + Uri.fromFile(new File(path)).getLastPathSegment() + "?")
+                .setMessage("Are you sure you want to delete this " + (FileUtil.isDirectory(path) ? "folder" : "file") + "? "
                         + "This action cannot be undone.")
                 .setPositiveButton(R.string.common_word_delete, (dialog, which) -> {
-                    FileUtil.deleteFile(frc.listFileResource.get(position));
+                    FileUtil.deleteFile(path);
                     handleAdapter(temp);
                     SketchwareUtil.toast("Deleted");
                 })
@@ -373,12 +375,12 @@ public class ManageResourceFragment extends Fragment {
                 .show();
     }
 
-    private void goEdit(int position) {
-        if (frc.listFileResource.get(position).endsWith("xml")) {
+    private void goEdit(String path) {
+        if (path.endsWith("xml")) {
             Intent intent = new Intent();
             intent.setClass(requireContext(), SrcCodeEditor.class);
-            intent.putExtra("title", Uri.parse(frc.listFileResource.get(position)).getLastPathSegment());
-            intent.putExtra("content", frc.listFileResource.get(position));
+            intent.putExtra("title", Uri.parse(path).getLastPathSegment());
+            intent.putExtra("content", path);
             intent.putExtra("xml", "");
             intent.putExtra("sc_id", numProj);
             startActivity(intent);
@@ -387,18 +389,8 @@ public class ManageResourceFragment extends Fragment {
         }
     }
 
-    private void goEdit2(int position) {
-        if (frc.listFileResource.get(position).endsWith("xml")) {
-            Intent intent = new Intent();
-            intent.setClass(requireContext(), SrcCodeEditor.class);
-            intent.putExtra("title", Uri.parse(frc.listFileResource.get(position)).getLastPathSegment());
-            intent.putExtra("content", frc.listFileResource.get(position));
-            intent.putExtra("xml", "");
-            intent.putExtra("sc_id", numProj);
-            startActivity(intent);
-        } else {
-            SketchwareUtil.toast("Only XML files can be edited");
-        }
+    private void goEdit2(String path) {
+        goEdit(path);
     }
 
     private class CustomAdapter extends RecyclerView.Adapter<CustomAdapter.ViewHolder> {
@@ -406,7 +398,15 @@ public class ManageResourceFragment extends Fragment {
         private final ArrayList<String> data;
 
         public CustomAdapter(ArrayList<String> arrayList) {
-            data = arrayList;
+            data = new ArrayList<>(arrayList);
+        }
+
+        private String getPathAt(ViewHolder holder) {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION || pos >= data.size()) {
+                return null;
+            }
+            return data.get(pos);
         }
 
         @NonNull
@@ -441,23 +441,27 @@ public class ManageResourceFragment extends Fragment {
             }
 
             binding.more.setOnClickListener(v -> {
+                String currentPath = getPathAt(holder);
+                if (currentPath == null) return;
                 PopupMenu popupMenu = new PopupMenu(requireContext(), v);
                 popupMenu.inflate(R.menu.popup_menu_double);
                 popupMenu.getMenu().getItem(0).setVisible(false);
                 popupMenu.setOnMenuItemClickListener(item -> {
+                    String clickedPath = getPathAt(holder);
+                    if (clickedPath == null) return false;
                     switch (item.getTitle().toString()) {
                         case "Edit with..." -> {
-                            if (frc.listFileResource.get(position).endsWith("xml")) {
+                            if (clickedPath.endsWith("xml")) {
                                 Intent intent = new Intent(Intent.ACTION_VIEW);
-                                intent.setDataAndType(Uri.fromFile(new File(frc.listFileResource.get(position))), "text/plain");
+                                intent.setDataAndType(Uri.fromFile(new File(clickedPath)), "text/plain");
                                 startActivity(intent);
                             } else {
                                 SketchwareUtil.toast("Only XML files can be edited");
                             }
                         }
-                        case "Edit" -> goEdit2(position);
-                        case "Delete" -> showDeleteDialog(position);
-                        case "Rename" -> showRenameDialog(frc.listFileResource.get(position));
+                        case "Edit" -> goEdit2(clickedPath);
+                        case "Delete" -> showDeleteDialog(clickedPath);
+                        case "Rename" -> showRenameDialog(clickedPath);
                         default -> {
                             return false;
                         }
@@ -468,11 +472,16 @@ public class ManageResourceFragment extends Fragment {
             });
 
             binding.getRoot().setOnLongClickListener(v -> {
-                if (FileUtil.isDirectory(frc.listFileResource.get(position))) {
+                String currentPath = getPathAt(holder);
+                if (currentPath == null) return true;
+                if (FileUtil.isDirectory(currentPath)) {
                     PopupMenu popupMenu = new PopupMenu(requireContext(), binding.more);
                     popupMenu.getMenu().add("Delete");
                     popupMenu.setOnMenuItemClickListener(item -> {
-                        showDeleteDialog(position);
+                        String clickedPath = getPathAt(holder);
+                        if (clickedPath != null) {
+                            showDeleteDialog(clickedPath);
+                        }
                         return true;
                     });
                     popupMenu.show();
@@ -482,13 +491,15 @@ public class ManageResourceFragment extends Fragment {
                 return true;
             });
             binding.getRoot().setOnClickListener(view -> {
-                if (FileUtil.isDirectory(frc.listFileResource.get(position))) {
-                    temp = frc.listFileResource.get(position);
+                String currentPath = getPathAt(holder);
+                if (currentPath == null) return;
+                if (FileUtil.isDirectory(currentPath)) {
+                    temp = currentPath;
                     handleAdapter(temp);
                     handleFab();
                     return;
                 }
-                goEdit(position);
+                goEdit(currentPath);
             });
         }
 

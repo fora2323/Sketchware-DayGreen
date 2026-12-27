@@ -11,8 +11,10 @@ import org.cosmic.ide.dependency.resolver.api.Artifact
 import org.cosmic.ide.dependency.resolver.api.EventReciever
 import org.cosmic.ide.dependency.resolver.api.Repository
 import org.cosmic.ide.dependency.resolver.eventReciever
-import org.cosmic.ide.dependency.resolver.getArtifact
+import org.cosmic.ide.dependency.resolver.initHost
+import org.cosmic.ide.dependency.resolver.okHttpClient
 import org.cosmic.ide.dependency.resolver.repositories
+import okhttp3.Request
 import org.sketchware.daygreen.FileCheckUtils
 import pro.sketchware.SketchApplication
 import pro.sketchware.utility.FileUtil
@@ -21,6 +23,7 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -96,11 +99,14 @@ class DependencyResolver(
 
     fun resolveDependency(callback: DependencyResolverCallback) = runBlocking {
         eventReciever = callback
-        val dependency = getArtifact(groupId, artifactId, version)
-        if (dependency == null) {
-            callback.onArtifactNotFound(Artifact(groupId, artifactId, version))
+        val dependency = initHost(Artifact(groupId, artifactId, version))
+            ?: return@runBlocking
+        val pom = dependency.getPOM()
+        if (pom == null) {
+            callback.onArtifactNotFound(dependency)
             return@runBlocking
         }
+        dependency.extension = if (pom.packaging != null && pom.packaging != "bundle") pom.packaging else "jar"
 
         if (dependency.extension != "jar" && dependency.extension != "aar") {
             if (dependency.extension.isEmpty() || dependency.extension == "bundle") {
@@ -144,10 +150,10 @@ class DependencyResolver(
         }
 
         // 1. Download & unzip (kalau aar) artifact utama dulu — TAPI BELUM di-dex
-        dependency.downloadTo(
-            File(downloadPath + "/${dependency.artifactId}-v${dependency.version}/classes.${dependency.extension}")
-                .apply { parentFile?.mkdirs() }
-        )
+        val targetFile = File(downloadPath + "/${dependency.artifactId}-v${dependency.version}/classes.${dependency.extension}")
+        if (!downloadArtifactSafely(dependency, targetFile, callback)) {
+            return@runBlocking
+        }
 
         if (dependency.extension == "aar") {
             callback.unzipping(dependency)
@@ -200,9 +206,9 @@ class DependencyResolver(
             }
 
             val path = Paths.get(downloadPath, "${dep.artifactId}-v${dep.version}", "classes.${dep.extension}")
-            Files.createDirectories(path.parent)
-
-            dep.downloadTo(File(path.toString()))
+            if (!downloadArtifactSafely(dep, path.toFile(), callback)) {
+                return@forEach
+            }
 
             if (dep.extension == "aar") {
                 callback.unzipping(dep)
@@ -236,6 +242,9 @@ class DependencyResolver(
         // 5. Dex tiap sub-dependency (masing-masing pake classpath dari SEMUA jar lain minus dirinya sendiri)
         dependency.getAllDependencies().forEach { dep ->
             val depJar = Paths.get(downloadPath, "${dep.artifactId}-v${dep.version}", "classes.jar")
+            if (Files.notExists(depJar)) {
+                return@forEach
+            }
 
             callback.dexing(dep)
             try {
@@ -253,6 +262,50 @@ class DependencyResolver(
             listOf("${dependency.artifactId}-v${dependency.version}") +
                 dependency.getAllDependencies().map { "${it.artifactId}-v${it.version}" }
         )
+    }
+
+    private fun downloadArtifactSafely(
+        artifact: Artifact,
+        output: File,
+        callback: DependencyResolverCallback
+    ): Boolean {
+        val repo = artifact.repository
+        if (repo == null) {
+            callback.onDownloadError(
+                artifact,
+                IllegalStateException("Repository is not declared for ${artifact.groupId}:${artifact.artifactId}:${artifact.version} during download.")
+            )
+            return false
+        }
+
+        val dependencyUrl = "${repo.getURL()}/${
+            artifact.groupId.replace(".", "/")
+        }/${artifact.artifactId}/${artifact.version}/${artifact.artifactId}-${artifact.version}.${artifact.extension}"
+
+        callback.onDownloadStart(artifact)
+        return try {
+            val parent = output.parentFile
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw IOException("Failed to create directory: ${parent.absolutePath}")
+            }
+
+            val request = Request.Builder().url(dependencyUrl).build()
+            okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IOException("Unexpected code ${response.code} for $dependencyUrl")
+                }
+                response.body.byteStream().use { input ->
+                    output.outputStream().use { out ->
+                        input.copyTo(out)
+                    }
+                }
+            }
+            callback.onDownloadEnd(artifact)
+            true
+        } catch (e: Exception) {
+            callback.onDownloadError(artifact, e)
+            false
+        }
     }
 
     private fun findPackageName(path: String, defaultValue: String): String {
