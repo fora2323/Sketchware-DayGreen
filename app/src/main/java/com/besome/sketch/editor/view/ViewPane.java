@@ -60,6 +60,8 @@ import com.besome.sketch.editor.view.item.ItemRecyclerView;
 import com.besome.sketch.editor.view.item.ItemRelativeLayout;
 import com.besome.sketch.editor.view.item.ItemSearchView;
 import com.besome.sketch.editor.view.item.ItemSeekBar;
+import org.sketchware.daygreen.editor.view.SeekBarSliderHelper;
+import org.sketchware.daygreen.editor.view.item.ItemMaterialSlider;
 import com.besome.sketch.editor.view.item.ItemSignInButton;
 import com.besome.sketch.editor.view.item.ItemSpinner;
 import com.besome.sketch.editor.view.item.ItemSwitch;
@@ -214,6 +216,21 @@ public class ViewPane extends RelativeLayout {
         } else {
             findViewWithTag = rootLayout.findViewWithTag(viewBean.id);
         }
+        if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_SEEKBAR) {
+            boolean wantSlider = SeekBarSliderHelper.isSliderConvert(viewBean.convert);
+            boolean isSlider = findViewWithTag instanceof ItemMaterialSlider;
+            if (wantSlider != isSlider && findViewWithTag.getParent() instanceof ViewGroup parent) {
+                int index = parent.indexOfChild(findViewWithTag);
+                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
+                parent.removeViewAt(index);
+                View replacement = b(viewBean);
+                if (lp != null) {
+                    replacement.setLayoutParams(lp);
+                }
+                parent.addView(replacement, index);
+                return (ItemView) replacement;
+            }
+        }
         updateItemView(findViewWithTag, viewBean);
         return (ItemView) findViewWithTag;
     }
@@ -312,7 +329,11 @@ public class ViewPane extends RelativeLayout {
             case ViewBean.VIEW_TYPE_WIDGET_CHECKBOX -> new ItemCheckBox(context);
             case ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW -> new ItemVerticalScrollView(context);
             case ViewBean.VIEW_TYPE_WIDGET_SWITCH -> new ItemSwitch(context);
-            case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR -> new ItemSeekBar(context);
+            case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR -> SeekBarSliderHelper.isSliderConvert(viewBean.convert)
+                    ? new ItemMaterialSlider(
+                            SeekBarSliderHelper.createThemedContext(context, sc_id),
+                            SeekBarSliderHelper.isExpressiveTheme(sc_id))
+                    : new ItemSeekBar(context);
             case ViewBean.VIEW_TYPE_WIDGET_CALENDARVIEW -> new ItemCalendarView(context);
             case ViewBean.VIEW_TYPE_WIDGET_ADVIEW -> new ItemAdView(context);
             case ViewBean.VIEW_TYPE_WIDGET_MAPVIEW -> new ItemMapView(context);
@@ -651,7 +672,13 @@ public class ViewPane extends RelativeLayout {
         if (classInfo.a("CompoundButton") && view instanceof CompoundButton) {
             ((CompoundButton) view).setChecked(viewBean.checked != 0);
         }
-        if (classInfo.b("SeekBar") && view instanceof SeekBar) {
+        if (view instanceof ItemMaterialSlider slider) {
+            float maxVal = Math.max(1f, (float) viewBean.max);
+            slider.setValueFrom(0f);
+            slider.setValueTo(maxVal);
+            slider.setValue(Math.max(0f, Math.min((float) viewBean.progress, maxVal)));
+            slider.applyThemeStyle(SeekBarSliderHelper.isExpressiveTheme(sc_id));
+        } else if (classInfo.b("SeekBar") && view instanceof SeekBar) {
             SeekBar seekBar = (SeekBar) view;
             seekBar.setProgress(viewBean.progress);
             seekBar.setMax(viewBean.max);

@@ -43,23 +43,27 @@ public class Hx {
             views.add(fab);
         }
         for (ViewBean view : views) {
-            viewEvents.add(new Event(this, isViewBindingEnabled ? "binding." + ViewBindingBuilder.generateParameterFromId(view.id) : view.id, view.getClassInfo(), isViewBindingEnabled));
+            boolean isSlider = view.type == ViewBean.VIEW_TYPE_WIDGET_SEEKBAR
+                    && org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isSliderConvert(view.convert);
+            viewEvents.add(new Event(this, isViewBindingEnabled ? "binding." + ViewBindingBuilder.generateParameterFromId(view.id) : view.id, view.getClassInfo(), isViewBindingEnabled, isSlider));
         }
 
         ArrayList<ComponentBean> components = eC.e(projectFileBean.getJavaName());
         for (ComponentBean componentBean : components) {
             int type = componentBean.type;
             if (type == ComponentBean.COMPONENT_TYPE_FIREBASE_AUTH || type == ComponentBean.COMPONENT_TYPE_INTERSTITIAL_AD) {
-                authEvents.add(new Event(this, componentBean.componentId, componentBean.getClassInfo(), isViewBindingEnabled));
+                authEvents.add(new Event(this, componentBean.componentId, componentBean.getClassInfo(), isViewBindingEnabled, false));
             } else {
-                componentEvents.add(new Event(this, componentBean.componentId, componentBean.getClassInfo(), isViewBindingEnabled));
+                componentEvents.add(new Event(this, componentBean.componentId, componentBean.getClassInfo(), isViewBindingEnabled, false));
             }
         }
 
         if (projectFileBean.hasActivityOption(ProjectFileBean.OPTION_ACTIVITY_DRAWER)) {
             ArrayList<ViewBean> drawerViews = eC.d(projectFileBean.getDrawerXmlName());
             for (ViewBean view : drawerViews) {
-                drawerViewEvents.add(new Event(this, isViewBindingEnabled ? "binding.drawer." + ViewBindingBuilder.generateParameterFromId(view.id) : "_drawer_" + view.id, view.getClassInfo(), isViewBindingEnabled));
+                boolean isSlider = view.type == ViewBean.VIEW_TYPE_WIDGET_SEEKBAR
+                        && org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isSliderConvert(view.convert);
+                drawerViewEvents.add(new Event(this, isViewBindingEnabled ? "binding.drawer." + ViewBindingBuilder.generateParameterFromId(view.id) : "_drawer_" + view.id, view.getClassInfo(), isViewBindingEnabled, isSlider));
             }
         }
 
@@ -346,18 +350,20 @@ public class Hx {
     private static class Event {
         private final Hx hx;
         private final String id;
+        private final boolean isSlider;
         private final ArrayList<ComponentEvents> listeners = new ArrayList<>();
 
-        private Event(Hx hx, String id, Gx classInfo, boolean isViewBindingEnabled) {
+        private Event(Hx hx, String id, Gx classInfo, boolean isViewBindingEnabled, boolean isSlider) {
             this.hx = hx;
             this.id = id;
+            this.isSlider = isSlider;
 
             String[] listeners = oq.getListenersForClass(classInfo);
             if (listeners.length > 0) {
                 for (String listener : listeners) {
                     /* Found functionally same instructions in vanilla Sketchware, keep it this way */
                     if (!this.listeners.contains(listener)) {
-                        this.listeners.add(new ComponentEvents(listener));
+                        this.listeners.add(new ComponentEvents(listener, isSlider));
                     }
                 }
 
@@ -417,6 +423,9 @@ public class Hx {
 
                 if (listener.isInitialized) {
                     hx.imports.addAll(mq.d(listener.listenerName));
+                    if (isSlider && "onSeekBarChangeListener".equals(listener.listenerName)) {
+                        hx.imports.add("com.google.android.material.slider.Slider");
+                    }
                 }
             }
         }
@@ -426,14 +435,16 @@ public class Hx {
     private static class ComponentEvents {
 
         private final String listenerName;
+        private final boolean isSlider;
         private final ArrayList<ActivityEvent> activityEvents;
         /**
          * Probably "if associated to a Component"/"got its code added"
          */
         private boolean isInitialized = false;
 
-        private ComponentEvents(String listenerName) {
+        private ComponentEvents(String listenerName, boolean isSlider) {
             this.listenerName = listenerName;
+            this.isSlider = isSlider;
             activityEvents = new ArrayList<>();
             for (String eventName : oq.getEventsForListener(listenerName)) {
                 activityEvents.add(new ActivityEvent(eventName));
@@ -443,6 +454,26 @@ public class Hx {
         private String generateEvent(String componentName) {
             if (!isInitialized) {
                 return "";
+            }
+            if (isSlider && "onSeekBarChangeListener".equals(listenerName)) {
+                String progressLogic = "";
+                String startLogic = "";
+                String stopLogic = "";
+                for (ActivityEvent activityEvent : activityEvents) {
+                    switch (activityEvent.name) {
+                        case "onProgressChanged" -> progressLogic = activityEvent.logic;
+                        case "onStartTrackingTouch" -> startLogic = activityEvent.logic;
+                        case "onStopTrackingTouch" -> stopLogic = activityEvent.logic;
+                        default -> {
+                        }
+                    }
+                }
+                return org.sketchware.daygreen.editor.view.SeekBarSliderHelper.generateSliderListenerCode(
+                        componentName,
+                        progressLogic,
+                        startLogic,
+                        stopLogic
+                );
             }
             StringBuilder eventsCode = new StringBuilder(4096);
             for (ActivityEvent activityEvent : activityEvents) {

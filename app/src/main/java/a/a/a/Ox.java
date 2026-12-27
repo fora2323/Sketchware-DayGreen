@@ -1027,13 +1027,25 @@ public class Ox {
 
             case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR:
                 int progress = viewBean.progress;
-                if (progress > ViewBean.DEFAULT_PROGRESS && !toNotAdd.contains("android:progress") && !injectHandler.contains("progress")) {
-                    nx.addAttribute("android", "progress", String.valueOf(progress));
-                }
-
                 int max = viewBean.max;
-                if (max != ViewBean.DEFAULT_MAX && !toNotAdd.contains("android:max") && !injectHandler.contains("max")) {
-                    nx.addAttribute("android", "max", String.valueOf(max));
+                if (org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isSliderConvert(viewBean.convert)) {
+                    if (!toNotAdd.contains("android:valueFrom") && !injectHandler.contains("valueFrom")) {
+                        nx.addAttribute("android", "valueFrom", "0.0");
+                    }
+                    if (!toNotAdd.contains("android:valueTo") && !injectHandler.contains("valueTo")) {
+                        nx.addAttribute("android", "valueTo", Math.max(1, max) + ".0");
+                    }
+                    if (progress > ViewBean.DEFAULT_PROGRESS && !toNotAdd.contains("android:value") && !injectHandler.contains("value")) {
+                        nx.addAttribute("android", "value", Math.min(progress, Math.max(1, max)) + ".0");
+                    }
+                } else {
+                    if (progress > ViewBean.DEFAULT_PROGRESS && !toNotAdd.contains("android:progress") && !injectHandler.contains("progress")) {
+                        nx.addAttribute("android", "progress", String.valueOf(progress));
+                    }
+
+                    if (max != ViewBean.DEFAULT_MAX && !toNotAdd.contains("android:max") && !injectHandler.contains("max")) {
+                        nx.addAttribute("android", "max", String.valueOf(max));
+                    }
                 }
                 break;
 

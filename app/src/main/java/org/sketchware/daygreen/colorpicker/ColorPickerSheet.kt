@@ -4,6 +4,7 @@ import a.a.a.wq
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
+import android.view.ContextThemeWrapper
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -44,6 +45,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,6 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
@@ -230,16 +234,41 @@ fun ComposeColorPickerSheet(
         val projectColors = remember(scId) {
             if (scId.isNullOrBlank()) emptyList() else loadProjectColors(context, scId)
         }
-        val isMaterial3Enabled = remember(scId) {
+        val m3Info = remember(scId, context) {
             if (scId.isNullOrBlank()) {
-                false
+                Triple(false, false, "DayNight")
             } else {
                 try {
-                    Material3LibraryManager(scId).isMaterial3Enabled
+                    val manager = Material3LibraryManager(context, scId)
+                    val mode = manager.theme.takeIf { !it.isNullOrBlank() } ?: "DayNight"
+                    Triple(manager.isMaterial3Enabled, manager.isDynamicColorsEnabled, mode)
                 } catch (_: Exception) {
-                    false
+                    Triple(false, false, "DayNight")
                 }
             }
+        }
+        val isMaterial3Enabled = m3Info.first
+        val isDynamicColorsEnabled = m3Info.second
+        val projectThemeMode = m3Info.third
+        val lightPreviewContext = remember(context, isDynamicColorsEnabled) {
+            ContextThemeWrapper(
+                context,
+                if (isDynamicColorsEnabled) {
+                    R.style.ThemeOverlay_SketchwarePro_ViewEditor_Material3_Light
+                } else {
+                    R.style.ThemeOverlay_SketchwarePro_ViewEditor_Material3_NON_DYNAMIC_Light
+                }
+            )
+        }
+        val darkPreviewContext = remember(context, isDynamicColorsEnabled) {
+            ContextThemeWrapper(
+                context,
+                if (isDynamicColorsEnabled) {
+                    R.style.ThemeOverlay_SketchwarePro_ViewEditor_Material3_Dark
+                } else {
+                    R.style.ThemeOverlay_SketchwarePro_ViewEditor_Material3_NON_DYNAMIC_Dark
+                }
+            )
         }
         val themeAttrs = remember(isMaterial3Enabled) {
             if (isMaterial3Enabled) buildMaterial3Attrs() else emptyList()
@@ -770,11 +799,19 @@ fun ComposeColorPickerSheet(
                                             modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                                         )
                                     }
-                                    val attrColor = remember(entry.name, context) {
-                                        resolveAttrPreviewColor(context, entry.name)
+                                    val lightColor = remember(entry.name, lightPreviewContext) {
+                                        resolveAttrPreviewColor(lightPreviewContext, entry.name)
+                                    }
+                                    val darkColor = remember(entry.name, darkPreviewContext) {
+                                        resolveAttrPreviewColor(darkPreviewContext, entry.name)
+                                    }
+                                    val selectedColor = when (projectThemeMode) {
+                                        "Dark" -> darkColor ?: lightColor ?: currentColorInt
+                                        "Light" -> lightColor ?: darkColor ?: currentColorInt
+                                        else -> (if (dark) darkColor else lightColor) ?: lightColor ?: darkColor ?: currentColorInt
                                     }
                                     Surface(
-                                        onClick = { onAttrSelected?.invoke(entry.name, attrColor ?: currentColorInt) },
+                                        onClick = { onAttrSelected?.invoke(entry.name, selectedColor) },
                                         shape = RoundedCornerShape(12.dp),
                                         color = cardColor,
                                         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.3f)),
@@ -784,12 +821,22 @@ fun ComposeColorPickerSheet(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            CheckerColorSwatch(
-                                                color = attrColor ?: currentColorInt,
-                                                size = 28.dp,
-                                                cornerRadius = 7.dp,
-                                                borderColor = colors.outlineVariant.copy(alpha = 0.45f),
-                                            )
+                                            if (projectThemeMode == "DayNight" && lightColor != null && darkColor != null) {
+                                                SplitColorSwatch(
+                                                    lightColor = lightColor,
+                                                    darkColor = darkColor,
+                                                    size = 28.dp,
+                                                    cornerRadius = 7.dp,
+                                                    borderColor = colors.outlineVariant.copy(alpha = 0.45f),
+                                                )
+                                            } else {
+                                                CheckerColorSwatch(
+                                                    color = selectedColor,
+                                                    size = 28.dp,
+                                                    cornerRadius = 7.dp,
+                                                    borderColor = colors.outlineVariant.copy(alpha = 0.45f),
+                                                )
+                                            }
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Text(
                                                 text = "?attr/${entry.name}",
@@ -855,43 +902,90 @@ private fun SegmentedPickerTabs(
         color = containerColor,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.35f)),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            tabs.forEach { tab ->
-                val selected = selectedTab == tab.index
-                val bg by animateColorAsState(
-                    targetValue = if (selected) selectedColor else Color.Transparent,
-                    label = "tabBg",
-                )
-                val fg by animateColorAsState(
-                    targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                    label = "tabFg",
-                )
-                Surface(
-                    onClick = { onSelect(tab.index) },
-                    shape = RoundedCornerShape(9.dp),
-                    color = bg,
-                    border = if (selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)) else null,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center,
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEach { tab ->
+                    val selected = selectedTab == tab.index
+                    val bg by animateColorAsState(
+                        targetValue = if (selected) selectedColor else Color.Transparent,
+                        label = "tabBg",
+                    )
+                    val fg by animateColorAsState(
+                        targetValue = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                        label = "tabFg",
+                    )
+                    Surface(
+                        onClick = { onSelect(tab.index) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = bg,
+                        border = if (selected) BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)) else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp),
                     ) {
-                        Text(
-                            text = tab.label,
-                            color = fg,
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = tab.label,
+                                color = fg,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SplitColorSwatch(
+    lightColor: Int,
+    darkColor: Int,
+    size: Dp,
+    cornerRadius: Dp,
+    borderColor: Color = Color.Transparent,
+    borderWidth: Dp = 1.dp,
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(shape)
+            .border(borderWidth, borderColor, shape),
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val w = this.size.width
+            val h = this.size.height
+            val lightPath = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                lineTo(0f, h)
+                close()
+            }
+            val darkPath = Path().apply {
+                moveTo(w, 0f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(path = lightPath, color = Color(lightColor))
+            drawPath(path = darkPath, color = Color(darkColor))
+            drawLine(
+                color = borderColor.copy(alpha = 0.8f),
+                start = Offset(w, 0f),
+                end = Offset(0f, h),
+                strokeWidth = 1.dp.toPx(),
+            )
         }
     }
 }

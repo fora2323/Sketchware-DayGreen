@@ -199,6 +199,14 @@ public class Material3LibraryActivity extends BaseAppCompatActivity {
                     }
                 }
 
+                if (scId != null) {
+                    org.sketchware.daygreen.theme.ProjectStylesUpdater.syncStylesXml(
+                            getApplicationContext(),
+                            scId,
+                            material3LibraryManager.getAppCombatLibraryBean()
+                    );
+                }
+
                 Intent resultIntent = new Intent();
                 resultIntent.putExtra("compat", material3LibraryManager.getAppCombatLibraryBean());
                 setResult(RESULT_OK, resultIntent);

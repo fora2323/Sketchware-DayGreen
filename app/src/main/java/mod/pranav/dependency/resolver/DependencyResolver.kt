@@ -106,7 +106,8 @@ class DependencyResolver(
             callback.onArtifactNotFound(dependency)
             return@runBlocking
         }
-        dependency.extension = if (pom.packaging != null && pom.packaging != "bundle") pom.packaging else "jar"
+        val packaging = pom.packaging
+        dependency.extension = if (!packaging.isNullOrEmpty() && packaging != "bundle") packaging else "jar"
 
         if (dependency.extension != "jar" && dependency.extension != "aar") {
             if (dependency.extension.isEmpty() || dependency.extension == "bundle") {
