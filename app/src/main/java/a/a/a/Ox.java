@@ -1109,6 +1109,9 @@ public class Ox {
                 break;
 
             case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR:
+                if (org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)) {
+                    break;
+                }
                 progress = viewBean.progress;
                 if (progress > ViewBean.DEFAULT_PROGRESS && !toNotAdd.contains("android:progress") && !injectHandler.contains("progress")) {
                     nx.addAttribute("android", "progress", String.valueOf(progress));

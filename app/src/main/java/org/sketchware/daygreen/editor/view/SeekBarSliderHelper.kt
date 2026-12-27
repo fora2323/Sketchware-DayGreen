@@ -38,6 +38,24 @@ object SeekBarSliderHelper {
     }
 
     @JvmStatic
+    fun isLoadingIndicatorConvert(convert: String?): Boolean {
+        if (convert.isNullOrBlank()) return false
+        val trimmed = convert.trim()
+        return trimmed == "LoadingIndicator" ||
+            trimmed.endsWith(".LoadingIndicator") ||
+            trimmed == "com.google.android.material.loadingindicator.LoadingIndicator"
+    }
+
+    @JvmStatic
+    fun isMaterialSwitchConvert(convert: String?): Boolean {
+        if (convert.isNullOrBlank()) return false
+        val trimmed = convert.trim()
+        return trimmed == "MaterialSwitch" ||
+            trimmed.endsWith(".MaterialSwitch") ||
+            trimmed == "com.google.android.material.materialswitch.MaterialSwitch"
+    }
+
+    @JvmStatic
     fun isExpressiveTheme(scId: String?): Boolean {
         if (scId.isNullOrBlank()) return false
         return try {

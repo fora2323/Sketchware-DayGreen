@@ -675,12 +675,14 @@ public class ViewPropertyItems extends LinearLayout implements Kw, View.OnClickL
             }
 
             if (classInfo.b("ProgressBar")) {
-                a(bean, "property_max");
-                a(bean, "property_progress");
-                if (!org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isProgressIndicatorConvert(bean.convert)) {
-                    a(bean, "property_progressbar_style");
+                if (!org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isLoadingIndicatorConvert(bean.convert)) {
+                    a(bean, "property_max");
+                    a(bean, "property_progress");
+                    if (!org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isProgressIndicatorConvert(bean.convert)) {
+                        a(bean, "property_progressbar_style");
+                    }
+                    a(bean, "property_indeterminate");
                 }
-                a(bean, "property_indeterminate");
             }
         }
     }

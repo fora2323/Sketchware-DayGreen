@@ -62,6 +62,7 @@ import com.besome.sketch.editor.view.item.ItemSearchView;
 import com.besome.sketch.editor.view.item.ItemSeekBar;
 import org.sketchware.daygreen.editor.view.SeekBarSliderHelper;
 import org.sketchware.daygreen.editor.view.item.ItemBottomSheetDragHandleView;
+import org.sketchware.daygreen.editor.view.item.ItemLoadingIndicator;
 import org.sketchware.daygreen.editor.view.item.ItemMaterialDivider;
 import org.sketchware.daygreen.editor.view.item.ItemMaterialProgressIndicator;
 import org.sketchware.daygreen.editor.view.item.ItemMaterialSlider;
@@ -103,7 +104,6 @@ import dev.aldi.sayuti.editor.view.item.ItemViewPager;
 import dev.aldi.sayuti.editor.view.item.ItemWaveSideBar;
 import dev.aldi.sayuti.editor.view.item.ItemYoutubePlayer;
 import extensions.anbui.daydream.viewbeans.beans.DayDreamViewBeans;
-import extensions.anbui.daydream.viewbeans.view.item.DRItemLoadingIndicator;
 import mod.agus.jcoderz.beans.ViewBeans;
 import mod.agus.jcoderz.editor.view.item.ItemAnalogClock;
 import mod.agus.jcoderz.editor.view.item.ItemAutoCompleteTextView;
@@ -233,12 +233,31 @@ public class ViewPane extends RelativeLayout {
             }
         }
         if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR) {
-            boolean wantIndicator = SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert);
+            boolean wantLoading = SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)
+                    && SeekBarSliderHelper.isExpressiveTheme(sc_id);
+            boolean isLoading = findViewWithTag instanceof ItemLoadingIndicator;
+            boolean wantIndicator = !wantLoading && SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert);
             boolean isIndicator = findViewWithTag instanceof ItemMaterialProgressIndicator;
             boolean wantCircular = SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert);
-            boolean typeMismatch = wantIndicator != isIndicator
+            boolean typeMismatch = wantLoading != isLoading
+                    || wantIndicator != isIndicator
                     || (isIndicator && ((ItemMaterialProgressIndicator) findViewWithTag).isCircular() != wantCircular);
             if (typeMismatch && findViewWithTag.getParent() instanceof ViewGroup parent) {
+                int index = parent.indexOfChild(findViewWithTag);
+                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
+                parent.removeViewAt(index);
+                View replacement = createItemView(viewBean);
+                if (lp != null) {
+                    replacement.setLayoutParams(lp);
+                }
+                parent.addView(replacement, index);
+                return (ItemView) replacement;
+            }
+        }
+        if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_SWITCH) {
+            boolean wantMaterial = SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert);
+            boolean isMaterial = findViewWithTag instanceof ItemMaterialSwitch;
+            if (wantMaterial != isMaterial && findViewWithTag.getParent() instanceof ViewGroup parent) {
                 int index = parent.indexOfChild(findViewWithTag);
                 ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
                 parent.removeViewAt(index);
@@ -342,17 +361,26 @@ public class ViewPane extends RelativeLayout {
             case ViewBean.VIEW_TYPE_WIDGET_EDITTEXT -> new ItemEditText(context);
             case ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW -> new ItemImageView(context);
             case ViewBean.VIEW_TYPE_WIDGET_WEBVIEW -> new ItemWebView(context);
-            case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR -> SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)
-                    ? new ItemMaterialProgressIndicator(
+            case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR -> {
+                if (SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)
+                        && SeekBarSliderHelper.isExpressiveTheme(sc_id)) {
+                    yield new ItemLoadingIndicator(SeekBarSliderHelper.createThemedContext(context, sc_id));
+                }
+                if (SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)) {
+                    yield new ItemMaterialProgressIndicator(
                             SeekBarSliderHelper.createThemedContext(context, sc_id),
                             SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert),
-                            SeekBarSliderHelper.isExpressiveTheme(sc_id))
-                    : new ItemProgressBar(context);
+                            SeekBarSliderHelper.isExpressiveTheme(sc_id));
+                }
+                yield new ItemProgressBar(context);
+            }
             case ViewBean.VIEW_TYPE_WIDGET_LISTVIEW -> new ItemListView(context);
             case ViewBean.VIEW_TYPE_WIDGET_SPINNER -> new ItemSpinner(context);
             case ViewBean.VIEW_TYPE_WIDGET_CHECKBOX -> new ItemCheckBox(context);
             case ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW -> new ItemVerticalScrollView(context);
-            case ViewBean.VIEW_TYPE_WIDGET_SWITCH -> new ItemSwitch(context);
+            case ViewBean.VIEW_TYPE_WIDGET_SWITCH -> SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert)
+                    ? new ItemMaterialSwitch(SeekBarSliderHelper.createThemedContext(context, sc_id))
+                    : new ItemSwitch(context);
             case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR -> SeekBarSliderHelper.isSliderConvert(viewBean.convert)
                     ? new ItemMaterialSlider(
                             SeekBarSliderHelper.createThemedContext(context, sc_id),
@@ -388,7 +416,8 @@ public class ViewPane extends RelativeLayout {
             case ViewBeans.VIEW_TYPE_WIDGET_OTPVIEW -> new ItemOTPView(context);
             case ViewBeans.VIEW_TYPE_WIDGET_CODEVIEW -> new ItemCodeView(context);
             case ViewBeans.VIEW_TYPE_WIDGET_RECYCLERVIEW -> new ItemRecyclerView(context);
-            case DayDreamViewBeans.VIEW_TYPE_WIDGET_LOADINGINDICATOR -> new DRItemLoadingIndicator(context);
+            case DayDreamViewBeans.VIEW_TYPE_WIDGET_LOADINGINDICATOR -> new ItemLoadingIndicator(
+                    SeekBarSliderHelper.createThemedContext(context, sc_id));
             case DayDreamViewBeans.VIEW_TYPE_WIDGET_MATERIALDIVIDER -> new ItemMaterialDivider(
                     SeekBarSliderHelper.createThemedContext(context, sc_id));
             case DayDreamViewBeans.VIEW_TYPE_WIDGET_BOTTOMSHEETDRAGHANDLEVIEW -> new ItemBottomSheetDragHandleView(
@@ -705,7 +734,9 @@ public class ViewPane extends RelativeLayout {
             seekBar.setProgress(viewBean.progress);
             seekBar.setMax(viewBean.max);
         }
-        if (view instanceof ItemMaterialProgressIndicator indicator) {
+        if (view instanceof ItemLoadingIndicator loadingIndicator) {
+            updateLoadingIndicator(loadingIndicator, injectHandler);
+        } else if (view instanceof ItemMaterialProgressIndicator indicator) {
             updateMaterialProgressIndicator(indicator, viewBean, injectHandler);
         } else if (classInfo.b("ProgressBar") && view instanceof ItemProgressBar) {
             ((ItemProgressBar) view).setProgressBarStyle(viewBean.progressStyle);
@@ -1837,14 +1868,26 @@ public class ViewPane extends RelativeLayout {
         String thumbColor = handler.getAttributeValueOf("thumbColor");
         String haloColor = handler.getAttributeValueOf("haloColor");
 
-        Integer resolvedThumb = thumbColor.isEmpty() ? null : resolveAttrColor(thumbColor, 0);
-        Integer resolvedActive = !activeTrack.isEmpty()
-                ? resolveAttrColor(activeTrack, 0)
-                : (!trackColor.isEmpty() ? resolveAttrColor(trackColor, 0) : null);
-        Integer resolvedInactive = !inactiveTrack.isEmpty()
-                ? resolveAttrColor(inactiveTrack, 0)
-                : (!trackColor.isEmpty() ? resolveAttrColor(trackColor, 0) : null);
-        Integer resolvedHalo = haloColor.isEmpty() ? null : resolveAttrColor(haloColor, 0);
+        Integer resolvedThumb = null;
+        if (!thumbColor.isEmpty()) {
+            resolvedThumb = resolveAttrColor(thumbColor, 0);
+        }
+        Integer resolvedActive = null;
+        if (!activeTrack.isEmpty()) {
+            resolvedActive = resolveAttrColor(activeTrack, 0);
+        } else if (!trackColor.isEmpty()) {
+            resolvedActive = resolveAttrColor(trackColor, 0);
+        }
+        Integer resolvedInactive = null;
+        if (!inactiveTrack.isEmpty()) {
+            resolvedInactive = resolveAttrColor(inactiveTrack, 0);
+        } else if (!trackColor.isEmpty()) {
+            resolvedInactive = resolveAttrColor(trackColor, 0);
+        }
+        Integer resolvedHalo = null;
+        if (!haloColor.isEmpty()) {
+            resolvedHalo = resolveAttrColor(haloColor, 0);
+        }
         slider.applyColorTint(resolvedThumb, resolvedActive, resolvedInactive, resolvedHalo);
 
         String trackHeight = handler.getAttributeValueOf("trackHeight");
@@ -1893,8 +1936,14 @@ public class ViewPane extends RelativeLayout {
 
         String indicatorColor = handler.getAttributeValueOf("indicatorColor");
         String trackColor = handler.getAttributeValueOf("trackColor");
-        Integer resolvedIndicator = indicatorColor.isEmpty() ? null : resolveAttrColor(indicatorColor, 0);
-        Integer resolvedTrack = trackColor.isEmpty() ? null : resolveAttrColor(trackColor, 0);
+        Integer resolvedIndicator = null;
+        if (!indicatorColor.isEmpty()) {
+            resolvedIndicator = resolveAttrColor(indicatorColor, 0);
+        }
+        Integer resolvedTrack = null;
+        if (!trackColor.isEmpty()) {
+            resolvedTrack = resolveAttrColor(trackColor, 0);
+        }
         view.applyColorTint(resolvedIndicator, resolvedTrack);
 
         String trackThickness = handler.getAttributeValueOf("trackThickness");
@@ -1919,15 +1968,57 @@ public class ViewPane extends RelativeLayout {
         }
     }
 
+    private void updateLoadingIndicator(ItemLoadingIndicator view, InjectAttributeHandler handler) {
+        String indicatorColor = handler.getAttributeValueOf("indicatorColor");
+        String containerColor = handler.getAttributeValueOf("containerColor");
+        String indicatorSize = handler.getAttributeValueOf("indicatorSize");
+        String containerWidth = handler.getAttributeValueOf("containerWidth");
+        String containerHeight = handler.getAttributeValueOf("containerHeight");
+
+        Integer resolvedIndicator = null;
+        if (!indicatorColor.isEmpty()) {
+            resolvedIndicator = resolveAttrColor(indicatorColor, 0);
+        }
+        Integer resolvedContainer = null;
+        if (!containerColor.isEmpty()) {
+            resolvedContainer = resolveAttrColor(containerColor, 0);
+        }
+        Integer resolvedSize = null;
+        if (!indicatorSize.isEmpty()) {
+            resolvedSize = Math.round(resolveAttrSizePx(indicatorSize, 38f));
+        }
+        Integer resolvedWidth = null;
+        if (!containerWidth.isEmpty()) {
+            resolvedWidth = Math.round(resolveAttrSizePx(containerWidth, 48f));
+        }
+        Integer resolvedHeight = null;
+        if (!containerHeight.isEmpty()) {
+            resolvedHeight = Math.round(resolveAttrSizePx(containerHeight, 48f));
+        }
+        view.applyIndicatorStyle(resolvedIndicator, resolvedContainer, resolvedSize, resolvedWidth, resolvedHeight);
+    }
+
     private void updateMaterialDivider(ItemMaterialDivider divider, InjectAttributeHandler handler) {
         String color = handler.getAttributeValueOf("dividerColor");
         String thickness = handler.getAttributeValueOf("dividerThickness");
         String insetStart = handler.getAttributeValueOf("dividerInsetStart");
         String insetEnd = handler.getAttributeValueOf("dividerInsetEnd");
-        Integer resolvedColor = color.isEmpty() ? null : resolveAttrColor(color, 0);
-        Integer resolvedThickness = thickness.isEmpty() ? null : Math.round(resolveAttrSizePx(thickness, 1f));
-        Integer resolvedStart = insetStart.isEmpty() ? null : Math.round(resolveAttrSizePx(insetStart, 0f));
-        Integer resolvedEnd = insetEnd.isEmpty() ? null : Math.round(resolveAttrSizePx(insetEnd, 0f));
+        Integer resolvedColor = null;
+        if (!color.isEmpty()) {
+            resolvedColor = resolveAttrColor(color, 0);
+        }
+        Integer resolvedThickness = null;
+        if (!thickness.isEmpty()) {
+            resolvedThickness = Math.round(resolveAttrSizePx(thickness, 1f));
+        }
+        Integer resolvedStart = null;
+        if (!insetStart.isEmpty()) {
+            resolvedStart = Math.round(resolveAttrSizePx(insetStart, 0f));
+        }
+        Integer resolvedEnd = null;
+        if (!insetEnd.isEmpty()) {
+            resolvedEnd = Math.round(resolveAttrSizePx(insetEnd, 0f));
+        }
         divider.applyDividerStyle(resolvedColor, resolvedThickness, resolvedStart, resolvedEnd);
     }
 
@@ -1936,7 +2027,10 @@ public class ViewPane extends RelativeLayout {
         if (tint.isEmpty()) {
             tint = handler.getAttributeValueOf("backgroundTint");
         }
-        Integer resolvedTint = tint.isEmpty() ? null : resolveAttrColor(tint, 0);
+        Integer resolvedTint = null;
+        if (!tint.isEmpty()) {
+            resolvedTint = resolveAttrColor(tint, 0);
+        }
         dragHandle.applyTint(resolvedTint);
     }
 
