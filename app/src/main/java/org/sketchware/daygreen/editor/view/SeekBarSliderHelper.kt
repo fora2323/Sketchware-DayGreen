@@ -56,6 +56,16 @@ object SeekBarSliderHelper {
     }
 
     @JvmStatic
+    fun isMaterial3Enabled(scId: String?): Boolean {
+        if (scId.isNullOrBlank()) return false
+        return try {
+            Material3LibraryManager(scId).isMaterial3Enabled
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @JvmStatic
     fun isExpressiveTheme(scId: String?): Boolean {
         if (scId.isNullOrBlank()) return false
         return try {

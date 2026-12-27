@@ -2,9 +2,11 @@ package org.sketchware.daygreen.editor.view.item
 
 import a.a.a.wB
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.view.MotionEvent
 import com.besome.sketch.beans.ViewBean
 import com.besome.sketch.editor.view.ItemView
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -21,8 +23,18 @@ class ItemMaterialSwitch(context: Context) : MaterialSwitch(context), ItemView {
     private var hasFixed = false
 
     init {
+        isFocusable = false
+        isFocusableInTouchMode = false
         text = "MaterialSwitch"
         isChecked = true
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = false
+
+    fun applyTint(thumbColor: Int? = null, trackColor: Int? = null) {
+        if (thumbColor != null) thumbTintList = ColorStateList.valueOf(thumbColor)
+        if (trackColor != null) trackTintList = ColorStateList.valueOf(trackColor)
+        invalidate()
     }
 
     override fun getBean(): ViewBean? = viewBean

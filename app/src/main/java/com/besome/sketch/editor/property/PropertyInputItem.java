@@ -948,6 +948,7 @@ public class PropertyInputItem extends RelativeLayout implements View.OnClickLis
         List<String> attrs = new ArrayList<>();
         attrs.add("android:elevation");
         if (bean != null) {
+            attrs.addAll(org.sketchware.daygreen.editor.property.MaterialInjectPresets.getPresetAttributes(bean));
             var simpleName = getSimpleName(bean);
             var classInfo = bean.getClassInfo();
             if (classInfo.b("CardView")) {

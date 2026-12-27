@@ -726,6 +726,7 @@ public class ViewEditor extends RelativeLayout implements View.OnClickListener, 
         viewPane = new ViewPane(getContext());
         viewPane.setLayoutParams(new FrameLayout.LayoutParams(displayWidth, displayHeight));
         viewPane.setOnTouchListener(this);
+        viewPane.setItemTouchListener(this);
         shape.addView(viewPane);
 
         vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);

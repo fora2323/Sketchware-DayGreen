@@ -672,6 +672,8 @@ public class ExtraPaletteBlock {
                         logicEditor.a(" ", "progressBarSetIndeterminate");
                     }
 
+                    org.sketchware.daygreen.block.MaterialViewBlocks.addPaletteBlocks(logicEditor, sc_id, xmlName, getTitleBgColor());
+
                     if (videoViewUsed) {
                         logicEditor.a(" ", "videoviewSetVideoUri");
                         logicEditor.a(" ", "videoviewStart");

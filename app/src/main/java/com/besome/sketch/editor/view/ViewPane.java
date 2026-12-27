@@ -148,8 +148,13 @@ public class ViewPane extends RelativeLayout {
     private final java.util.WeakHashMap<TextView, ColorStateList> defaultTextColors = new java.util.WeakHashMap<>();
     private final java.util.WeakHashMap<EditText, ColorStateList> defaultHintColors = new java.util.WeakHashMap<>();
     private Material3LibraryManager material3LibraryManager;
-    
+    private View.OnTouchListener itemTouchListener;
+
     public static final boolean PREVIEW_CARD_ANDROID_BACKGROUND = false;
+
+    public void setItemTouchListener(View.OnTouchListener listener) {
+        this.itemTouchListener = listener;
+    }
 
     public ViewPane(Context context) {
         super(context);
@@ -217,60 +222,64 @@ public class ViewPane extends RelativeLayout {
         } else {
             findViewWithTag = rootLayout.findViewWithTag(viewBean.id);
         }
+        boolean m3Enabled = SeekBarSliderHelper.isMaterial3Enabled(sc_id);
+        boolean expressive = m3Enabled && SeekBarSliderHelper.isExpressiveTheme(sc_id);
         if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_SEEKBAR) {
-            boolean wantSlider = SeekBarSliderHelper.isSliderConvert(viewBean.convert);
+            boolean wantSlider = m3Enabled && SeekBarSliderHelper.isSliderConvert(viewBean.convert);
             boolean isSlider = findViewWithTag instanceof ItemMaterialSlider;
-            if (wantSlider != isSlider && findViewWithTag.getParent() instanceof ViewGroup parent) {
-                int index = parent.indexOfChild(findViewWithTag);
-                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
-                parent.removeViewAt(index);
-                View replacement = createItemView(viewBean);
-                if (lp != null) {
-                    replacement.setLayoutParams(lp);
+            if (wantSlider != isSlider) {
+                ItemView replaced = replaceItemView(findViewWithTag, viewBean);
+                if (replaced != null) {
+                    return replaced;
                 }
-                parent.addView(replacement, index);
-                return (ItemView) replacement;
             }
         }
         if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR) {
-            boolean wantLoading = SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)
-                    && SeekBarSliderHelper.isExpressiveTheme(sc_id);
+            boolean wantLoading = expressive && SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert);
             boolean isLoading = findViewWithTag instanceof ItemLoadingIndicator;
-            boolean wantIndicator = !wantLoading && SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert);
+            boolean wantIndicator = m3Enabled && !wantLoading && SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert);
             boolean isIndicator = findViewWithTag instanceof ItemMaterialProgressIndicator;
             boolean wantCircular = SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert);
             boolean typeMismatch = wantLoading != isLoading
                     || wantIndicator != isIndicator
                     || (isIndicator && ((ItemMaterialProgressIndicator) findViewWithTag).isCircular() != wantCircular);
-            if (typeMismatch && findViewWithTag.getParent() instanceof ViewGroup parent) {
-                int index = parent.indexOfChild(findViewWithTag);
-                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
-                parent.removeViewAt(index);
-                View replacement = createItemView(viewBean);
-                if (lp != null) {
-                    replacement.setLayoutParams(lp);
+            if (typeMismatch) {
+                ItemView replaced = replaceItemView(findViewWithTag, viewBean);
+                if (replaced != null) {
+                    return replaced;
                 }
-                parent.addView(replacement, index);
-                return (ItemView) replacement;
             }
         }
         if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_SWITCH) {
-            boolean wantMaterial = SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert);
+            boolean wantMaterial = m3Enabled && SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert);
             boolean isMaterial = findViewWithTag instanceof ItemMaterialSwitch;
-            if (wantMaterial != isMaterial && findViewWithTag.getParent() instanceof ViewGroup parent) {
-                int index = parent.indexOfChild(findViewWithTag);
-                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
-                parent.removeViewAt(index);
-                View replacement = createItemView(viewBean);
-                if (lp != null) {
-                    replacement.setLayoutParams(lp);
+            if (wantMaterial != isMaterial) {
+                ItemView replaced = replaceItemView(findViewWithTag, viewBean);
+                if (replaced != null) {
+                    return replaced;
                 }
-                parent.addView(replacement, index);
-                return (ItemView) replacement;
             }
         }
         updateItemView(findViewWithTag, viewBean);
         return (ItemView) findViewWithTag;
+    }
+
+    private ItemView replaceItemView(View oldView, ViewBean viewBean) {
+        if (!(oldView.getParent() instanceof ViewGroup parent)) {
+            return null;
+        }
+        int index = parent.indexOfChild(oldView);
+        ViewGroup.LayoutParams lp = oldView.getLayoutParams();
+        parent.removeViewAt(index);
+        View replacement = createItemView(viewBean);
+        if (lp != null) {
+            replacement.setLayoutParams(lp);
+        }
+        if (itemTouchListener != null) {
+            replacement.setOnTouchListener(itemTouchListener);
+        }
+        parent.addView(replacement, index);
+        return (ItemView) replacement;
     }
 
     public ItemView d(ViewBean viewBean) {
@@ -362,11 +371,12 @@ public class ViewPane extends RelativeLayout {
             case ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW -> new ItemImageView(context);
             case ViewBean.VIEW_TYPE_WIDGET_WEBVIEW -> new ItemWebView(context);
             case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR -> {
-                if (SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)
+                boolean m3 = SeekBarSliderHelper.isMaterial3Enabled(sc_id);
+                if (m3 && SeekBarSliderHelper.isLoadingIndicatorConvert(viewBean.convert)
                         && SeekBarSliderHelper.isExpressiveTheme(sc_id)) {
                     yield new ItemLoadingIndicator(SeekBarSliderHelper.createThemedContext(context, sc_id));
                 }
-                if (SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)) {
+                if (m3 && SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)) {
                     yield new ItemMaterialProgressIndicator(
                             SeekBarSliderHelper.createThemedContext(context, sc_id),
                             SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert),
@@ -378,10 +388,12 @@ public class ViewPane extends RelativeLayout {
             case ViewBean.VIEW_TYPE_WIDGET_SPINNER -> new ItemSpinner(context);
             case ViewBean.VIEW_TYPE_WIDGET_CHECKBOX -> new ItemCheckBox(context);
             case ViewBean.VIEW_TYPE_LAYOUT_VSCROLLVIEW -> new ItemVerticalScrollView(context);
-            case ViewBean.VIEW_TYPE_WIDGET_SWITCH -> SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert)
+            case ViewBean.VIEW_TYPE_WIDGET_SWITCH -> (SeekBarSliderHelper.isMaterial3Enabled(sc_id)
+                    && SeekBarSliderHelper.isMaterialSwitchConvert(viewBean.convert))
                     ? new ItemMaterialSwitch(SeekBarSliderHelper.createThemedContext(context, sc_id))
                     : new ItemSwitch(context);
-            case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR -> SeekBarSliderHelper.isSliderConvert(viewBean.convert)
+            case ViewBean.VIEW_TYPE_WIDGET_SEEKBAR -> (SeekBarSliderHelper.isMaterial3Enabled(sc_id)
+                    && SeekBarSliderHelper.isSliderConvert(viewBean.convert))
                     ? new ItemMaterialSlider(
                             SeekBarSliderHelper.createThemedContext(context, sc_id),
                             SeekBarSliderHelper.isExpressiveTheme(sc_id))
@@ -740,6 +752,9 @@ public class ViewPane extends RelativeLayout {
             updateMaterialProgressIndicator(indicator, viewBean, injectHandler);
         } else if (classInfo.b("ProgressBar") && view instanceof ItemProgressBar) {
             ((ItemProgressBar) view).setProgressBarStyle(viewBean.progressStyle);
+        }
+        if (view instanceof ItemMaterialSwitch materialSwitch) {
+            updateMaterialSwitch(materialSwitch, viewBean, injectHandler);
         }
         if (view instanceof ItemMaterialDivider divider) {
             updateMaterialDivider(divider, injectHandler);
@@ -2032,6 +2047,24 @@ public class ViewPane extends RelativeLayout {
             resolvedTint = resolveAttrColor(tint, 0);
         }
         dragHandle.applyTint(resolvedTint);
+    }
+
+    private void updateMaterialSwitch(ItemMaterialSwitch materialSwitch, ViewBean viewBean, InjectAttributeHandler handler) {
+        materialSwitch.setChecked(viewBean.checked != 0);
+        if (viewBean.text != null && viewBean.text.text != null) {
+            materialSwitch.setText(viewBean.text.text);
+        }
+        String thumbTint = handler.getAttributeValueOf("thumbTint");
+        String trackTint = handler.getAttributeValueOf("trackTint");
+        Integer resolvedThumb = null;
+        if (!thumbTint.isEmpty()) {
+            resolvedThumb = resolveAttrColor(thumbTint, 0);
+        }
+        Integer resolvedTrack = null;
+        if (!trackTint.isEmpty()) {
+            resolvedTrack = resolveAttrColor(trackTint, 0);
+        }
+        materialSwitch.applyTint(resolvedThumb, resolvedTrack);
     }
 
     private void updateMaterialButton(ItemMaterialButton materialButton, ViewBean viewBean, InjectAttributeHandler handler) {
