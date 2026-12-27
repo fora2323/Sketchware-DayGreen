@@ -223,7 +223,7 @@ public class ViewPane extends RelativeLayout {
                 int index = parent.indexOfChild(findViewWithTag);
                 ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
                 parent.removeViewAt(index);
-                View replacement = b(viewBean);
+                View replacement = createItemView(viewBean);
                 if (lp != null) {
                     replacement.setLayoutParams(lp);
                 }
