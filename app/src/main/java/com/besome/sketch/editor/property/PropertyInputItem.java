@@ -834,11 +834,19 @@ public class PropertyInputItem extends RelativeLayout implements View.OnClickLis
                 break;
 
             case "8":  // ProgressBar
+                prioritizedSuggestions.addAll(Arrays.asList(
+                        "ProgressBar",
+                        "com.google.android.material.progressindicator.LinearProgressIndicator",
+                        "com.google.android.material.progressindicator.CircularProgressIndicator",
+                        "androidx.core.widget.ContentLoadingProgressBar"
+                ));
+                break;
+
             case "14": // SeekBar
                 prioritizedSuggestions.addAll(Arrays.asList(
-                        "ProgressBar", "SeekBar",
-                        "HorizontalScrollBar", "VerticalSeekBar",
-                        "IndeterminateProgressBar"
+                        "SeekBar",
+                        "androidx.appcompat.widget.AppCompatSeekBar",
+                        "com.google.android.material.slider.Slider"
                 ));
                 break;
 

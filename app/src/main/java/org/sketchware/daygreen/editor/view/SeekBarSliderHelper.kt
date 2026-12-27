@@ -20,6 +20,24 @@ object SeekBarSliderHelper {
     }
 
     @JvmStatic
+    fun isProgressIndicatorConvert(convert: String?): Boolean {
+        if (convert.isNullOrBlank()) return false
+        val trimmed = convert.trim()
+        return trimmed == "LinearProgressIndicator" ||
+            trimmed.endsWith(".LinearProgressIndicator") ||
+            trimmed == "CircularProgressIndicator" ||
+            trimmed.endsWith(".CircularProgressIndicator")
+    }
+
+    @JvmStatic
+    fun isCircularProgressIndicator(convert: String?): Boolean {
+        if (convert.isNullOrBlank()) return false
+        val trimmed = convert.trim()
+        return trimmed == "CircularProgressIndicator" ||
+            trimmed.endsWith(".CircularProgressIndicator")
+    }
+
+    @JvmStatic
     fun isExpressiveTheme(scId: String?): Boolean {
         if (scId.isNullOrBlank()) return false
         return try {

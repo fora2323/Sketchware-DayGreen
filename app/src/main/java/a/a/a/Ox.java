@@ -1124,7 +1124,9 @@ public class Ox {
                     nx.addAttribute("android", "indeterminate", indeterminate);
                 }
                 String progressStyle = viewBean.progressStyle;
-                if (progressStyle != null && !progressStyle.isEmpty() && !toNotAdd.contains("style") && !injectHandler.contains("style")) {
+                if (!org.sketchware.daygreen.editor.view.SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)
+                        && progressStyle != null && !progressStyle.isEmpty()
+                        && !toNotAdd.contains("style") && !injectHandler.contains("style")) {
                     nx.addAttribute(null, "style", progressStyle);
                 }
                 break;

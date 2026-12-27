@@ -61,6 +61,9 @@ import com.besome.sketch.editor.view.item.ItemRelativeLayout;
 import com.besome.sketch.editor.view.item.ItemSearchView;
 import com.besome.sketch.editor.view.item.ItemSeekBar;
 import org.sketchware.daygreen.editor.view.SeekBarSliderHelper;
+import org.sketchware.daygreen.editor.view.item.ItemBottomSheetDragHandleView;
+import org.sketchware.daygreen.editor.view.item.ItemMaterialDivider;
+import org.sketchware.daygreen.editor.view.item.ItemMaterialProgressIndicator;
 import org.sketchware.daygreen.editor.view.item.ItemMaterialSlider;
 import com.besome.sketch.editor.view.item.ItemSignInButton;
 import com.besome.sketch.editor.view.item.ItemSpinner;
@@ -100,9 +103,7 @@ import dev.aldi.sayuti.editor.view.item.ItemViewPager;
 import dev.aldi.sayuti.editor.view.item.ItemWaveSideBar;
 import dev.aldi.sayuti.editor.view.item.ItemYoutubePlayer;
 import extensions.anbui.daydream.viewbeans.beans.DayDreamViewBeans;
-import extensions.anbui.daydream.viewbeans.view.item.DRItemBottomSheetDragHandleView;
 import extensions.anbui.daydream.viewbeans.view.item.DRItemLoadingIndicator;
-import extensions.anbui.daydream.viewbeans.view.item.DRItemMaterialDivider;
 import mod.agus.jcoderz.beans.ViewBeans;
 import mod.agus.jcoderz.editor.view.item.ItemAnalogClock;
 import mod.agus.jcoderz.editor.view.item.ItemAutoCompleteTextView;
@@ -231,6 +232,24 @@ public class ViewPane extends RelativeLayout {
                 return (ItemView) replacement;
             }
         }
+        if (findViewWithTag != null && viewBean.type == ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR) {
+            boolean wantIndicator = SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert);
+            boolean isIndicator = findViewWithTag instanceof ItemMaterialProgressIndicator;
+            boolean wantCircular = SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert);
+            boolean typeMismatch = wantIndicator != isIndicator
+                    || (isIndicator && ((ItemMaterialProgressIndicator) findViewWithTag).isCircular() != wantCircular);
+            if (typeMismatch && findViewWithTag.getParent() instanceof ViewGroup parent) {
+                int index = parent.indexOfChild(findViewWithTag);
+                ViewGroup.LayoutParams lp = findViewWithTag.getLayoutParams();
+                parent.removeViewAt(index);
+                View replacement = createItemView(viewBean);
+                if (lp != null) {
+                    replacement.setLayoutParams(lp);
+                }
+                parent.addView(replacement, index);
+                return (ItemView) replacement;
+            }
+        }
         updateItemView(findViewWithTag, viewBean);
         return (ItemView) findViewWithTag;
     }
@@ -323,7 +342,12 @@ public class ViewPane extends RelativeLayout {
             case ViewBean.VIEW_TYPE_WIDGET_EDITTEXT -> new ItemEditText(context);
             case ViewBean.VIEW_TYPE_WIDGET_IMAGEVIEW -> new ItemImageView(context);
             case ViewBean.VIEW_TYPE_WIDGET_WEBVIEW -> new ItemWebView(context);
-            case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR -> new ItemProgressBar(context);
+            case ViewBean.VIEW_TYPE_WIDGET_PROGRESSBAR -> SeekBarSliderHelper.isProgressIndicatorConvert(viewBean.convert)
+                    ? new ItemMaterialProgressIndicator(
+                            SeekBarSliderHelper.createThemedContext(context, sc_id),
+                            SeekBarSliderHelper.isCircularProgressIndicator(viewBean.convert),
+                            SeekBarSliderHelper.isExpressiveTheme(sc_id))
+                    : new ItemProgressBar(context);
             case ViewBean.VIEW_TYPE_WIDGET_LISTVIEW -> new ItemListView(context);
             case ViewBean.VIEW_TYPE_WIDGET_SPINNER -> new ItemSpinner(context);
             case ViewBean.VIEW_TYPE_WIDGET_CHECKBOX -> new ItemCheckBox(context);
@@ -365,8 +389,10 @@ public class ViewPane extends RelativeLayout {
             case ViewBeans.VIEW_TYPE_WIDGET_CODEVIEW -> new ItemCodeView(context);
             case ViewBeans.VIEW_TYPE_WIDGET_RECYCLERVIEW -> new ItemRecyclerView(context);
             case DayDreamViewBeans.VIEW_TYPE_WIDGET_LOADINGINDICATOR -> new DRItemLoadingIndicator(context);
-            case DayDreamViewBeans.VIEW_TYPE_WIDGET_MATERIALDIVIDER -> new DRItemMaterialDivider(context);
-            case DayDreamViewBeans.VIEW_TYPE_WIDGET_BOTTOMSHEETDRAGHANDLEVIEW -> new DRItemBottomSheetDragHandleView(context);
+            case DayDreamViewBeans.VIEW_TYPE_WIDGET_MATERIALDIVIDER -> new ItemMaterialDivider(
+                    SeekBarSliderHelper.createThemedContext(context, sc_id));
+            case DayDreamViewBeans.VIEW_TYPE_WIDGET_BOTTOMSHEETDRAGHANDLEVIEW -> new ItemBottomSheetDragHandleView(
+                    SeekBarSliderHelper.createThemedContext(context, sc_id));
             default -> getUnknownItemView(viewBean);
         };
         item.setId(++b);
@@ -673,18 +699,22 @@ public class ViewPane extends RelativeLayout {
             ((CompoundButton) view).setChecked(viewBean.checked != 0);
         }
         if (view instanceof ItemMaterialSlider slider) {
-            float maxVal = Math.max(1f, (float) viewBean.max);
-            slider.setValueFrom(0f);
-            slider.setValueTo(maxVal);
-            slider.setValue(Math.max(0f, Math.min((float) viewBean.progress, maxVal)));
-            slider.applyThemeStyle(SeekBarSliderHelper.isExpressiveTheme(sc_id));
+            updateMaterialSlider(slider, viewBean, injectHandler);
         } else if (classInfo.b("SeekBar") && view instanceof SeekBar) {
             SeekBar seekBar = (SeekBar) view;
             seekBar.setProgress(viewBean.progress);
             seekBar.setMax(viewBean.max);
         }
-        if (classInfo.b("ProgressBar") && view instanceof ItemProgressBar) {
+        if (view instanceof ItemMaterialProgressIndicator indicator) {
+            updateMaterialProgressIndicator(indicator, viewBean, injectHandler);
+        } else if (classInfo.b("ProgressBar") && view instanceof ItemProgressBar) {
             ((ItemProgressBar) view).setProgressBarStyle(viewBean.progressStyle);
+        }
+        if (view instanceof ItemMaterialDivider divider) {
+            updateMaterialDivider(divider, injectHandler);
+        }
+        if (view instanceof ItemBottomSheetDragHandleView dragHandle) {
+            updateBottomSheetDragHandle(dragHandle, injectHandler);
         }
         if (classInfo.b("CalendarView") && view instanceof CalendarView) {
             ((CalendarView) view).setFirstDayOfWeek(viewBean.firstDayOfWeek);
@@ -1761,6 +1791,153 @@ public class ViewPane extends RelativeLayout {
         int tabTextColor = resolveAttrColor(textColor, 0xff57beee);
         int tabSelectedTextColor = resolveAttrColor(selectedTextColor, Color.WHITE);
         tabLayout.setTabTextColors(tabTextColor, tabSelectedTextColor);
+    }
+
+    private void updateMaterialSlider(ItemMaterialSlider slider, ViewBean viewBean, InjectAttributeHandler handler) {
+        slider.applyThemeStyle(SeekBarSliderHelper.isExpressiveTheme(sc_id));
+
+        float valueFrom = 0f;
+        float valueTo = Math.max(1f, (float) viewBean.max);
+        String xmlFrom = handler.getAttributeValueOf("valueFrom");
+        String xmlTo = handler.getAttributeValueOf("valueTo");
+        String xmlValue = handler.getAttributeValueOf("value");
+        String xmlStep = handler.getAttributeValueOf("stepSize");
+        try {
+            if (!xmlFrom.isEmpty()) valueFrom = Float.parseFloat(xmlFrom);
+        } catch (Exception ignored) {
+        }
+        try {
+            if (!xmlTo.isEmpty()) valueTo = Float.parseFloat(xmlTo);
+        } catch (Exception ignored) {
+        }
+        if (valueTo <= valueFrom) valueTo = valueFrom + 1f;
+
+        float val = viewBean.progress;
+        try {
+            if (!xmlValue.isEmpty()) val = Float.parseFloat(xmlValue);
+        } catch (Exception ignored) {
+        }
+        slider.setValueFrom(valueFrom);
+        slider.setValueTo(valueTo);
+        slider.setValue(Math.max(valueFrom, Math.min(val, valueTo)));
+
+        try {
+            if (!xmlStep.isEmpty()) {
+                float step = Float.parseFloat(xmlStep);
+                if (step >= 0f && (step == 0f || ((valueTo - valueFrom) % step == 0f))) {
+                    slider.setStepSize(step);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        String trackColor = handler.getAttributeValueOf("trackColor");
+        String activeTrack = handler.getAttributeValueOf("trackColorActive");
+        String inactiveTrack = handler.getAttributeValueOf("trackColorInactive");
+        String thumbColor = handler.getAttributeValueOf("thumbColor");
+        String haloColor = handler.getAttributeValueOf("haloColor");
+
+        Integer resolvedThumb = thumbColor.isEmpty() ? null : resolveAttrColor(thumbColor, 0);
+        Integer resolvedActive = !activeTrack.isEmpty()
+                ? resolveAttrColor(activeTrack, 0)
+                : (!trackColor.isEmpty() ? resolveAttrColor(trackColor, 0) : null);
+        Integer resolvedInactive = !inactiveTrack.isEmpty()
+                ? resolveAttrColor(inactiveTrack, 0)
+                : (!trackColor.isEmpty() ? resolveAttrColor(trackColor, 0) : null);
+        Integer resolvedHalo = haloColor.isEmpty() ? null : resolveAttrColor(haloColor, 0);
+        slider.applyColorTint(resolvedThumb, resolvedActive, resolvedInactive, resolvedHalo);
+
+        String trackHeight = handler.getAttributeValueOf("trackHeight");
+        String thumbHeight = handler.getAttributeValueOf("thumbHeight");
+        String thumbWidth = handler.getAttributeValueOf("thumbWidth");
+        String gapSize = handler.getAttributeValueOf("thumbTrackGapSize");
+        String stopSize = handler.getAttributeValueOf("trackStopIndicatorSize");
+        if (!trackHeight.isEmpty()) {
+            slider.setTrackHeight(Math.round(resolveAttrSizePx(trackHeight, 4f)));
+        }
+        if (!thumbHeight.isEmpty()) {
+            slider.setThumbHeight(Math.round(resolveAttrSizePx(thumbHeight, 20f)));
+        }
+        if (!thumbWidth.isEmpty()) {
+            slider.setThumbWidth(Math.round(resolveAttrSizePx(thumbWidth, 20f)));
+        }
+        if (!gapSize.isEmpty()) {
+            slider.setThumbTrackGapSize(Math.round(resolveAttrSizePx(gapSize, 0f)));
+        }
+        if (!stopSize.isEmpty()) {
+            slider.setTrackStopIndicatorSize(Math.round(resolveAttrSizePx(stopSize, 0f)));
+        }
+    }
+
+    private void updateMaterialProgressIndicator(ItemMaterialProgressIndicator view, ViewBean viewBean, InjectAttributeHandler handler) {
+        view.applyThemeStyle(SeekBarSliderHelper.isExpressiveTheme(sc_id));
+
+        int maxVal = Math.max(1, viewBean.max);
+        int progressVal = viewBean.progress;
+        boolean indeterminate = "true".equalsIgnoreCase(viewBean.indeterminate);
+        String xmlIndeterminate = handler.getAttributeValueOf("indeterminate");
+        if (!xmlIndeterminate.isEmpty()) {
+            indeterminate = "true".equalsIgnoreCase(xmlIndeterminate);
+        }
+        String xmlMax = handler.getAttributeValueOf("max");
+        String xmlProgress = handler.getAttributeValueOf("progress");
+        try {
+            if (!xmlMax.isEmpty()) maxVal = Math.max(1, Integer.parseInt(xmlMax));
+        } catch (Exception ignored) {
+        }
+        try {
+            if (!xmlProgress.isEmpty()) progressVal = Integer.parseInt(xmlProgress);
+        } catch (Exception ignored) {
+        }
+        view.applyProgressState(maxVal, progressVal, indeterminate);
+
+        String indicatorColor = handler.getAttributeValueOf("indicatorColor");
+        String trackColor = handler.getAttributeValueOf("trackColor");
+        Integer resolvedIndicator = indicatorColor.isEmpty() ? null : resolveAttrColor(indicatorColor, 0);
+        Integer resolvedTrack = trackColor.isEmpty() ? null : resolveAttrColor(trackColor, 0);
+        view.applyColorTint(resolvedIndicator, resolvedTrack);
+
+        String trackThickness = handler.getAttributeValueOf("trackThickness");
+        String trackCornerRadius = handler.getAttributeValueOf("trackCornerRadius");
+        String gapSize = handler.getAttributeValueOf("indicatorTrackGapSize");
+        String stopSize = handler.getAttributeValueOf("trackStopIndicatorSize");
+        String indicatorSize = handler.getAttributeValueOf("indicatorSize");
+        if (!trackThickness.isEmpty()) {
+            view.getIndicator().setTrackThickness(Math.round(resolveAttrSizePx(trackThickness, 4f)));
+        }
+        if (!trackCornerRadius.isEmpty()) {
+            view.getIndicator().setTrackCornerRadius(Math.round(resolveAttrSizePx(trackCornerRadius, 2f)));
+        }
+        if (!gapSize.isEmpty()) {
+            view.getIndicator().setIndicatorTrackGapSize(Math.round(resolveAttrSizePx(gapSize, 0f)));
+        }
+        if (!stopSize.isEmpty() && view.getIndicator() instanceof com.google.android.material.progressindicator.LinearProgressIndicator linear) {
+            linear.setTrackStopIndicatorSize(Math.round(resolveAttrSizePx(stopSize, 0f)));
+        }
+        if (!indicatorSize.isEmpty() && view.getIndicator() instanceof com.google.android.material.progressindicator.CircularProgressIndicator circular) {
+            circular.setIndicatorSize(Math.round(resolveAttrSizePx(indicatorSize, 40f)));
+        }
+    }
+
+    private void updateMaterialDivider(ItemMaterialDivider divider, InjectAttributeHandler handler) {
+        String color = handler.getAttributeValueOf("dividerColor");
+        String thickness = handler.getAttributeValueOf("dividerThickness");
+        String insetStart = handler.getAttributeValueOf("dividerInsetStart");
+        String insetEnd = handler.getAttributeValueOf("dividerInsetEnd");
+        Integer resolvedColor = color.isEmpty() ? null : resolveAttrColor(color, 0);
+        Integer resolvedThickness = thickness.isEmpty() ? null : Math.round(resolveAttrSizePx(thickness, 1f));
+        Integer resolvedStart = insetStart.isEmpty() ? null : Math.round(resolveAttrSizePx(insetStart, 0f));
+        Integer resolvedEnd = insetEnd.isEmpty() ? null : Math.round(resolveAttrSizePx(insetEnd, 0f));
+        divider.applyDividerStyle(resolvedColor, resolvedThickness, resolvedStart, resolvedEnd);
+    }
+
+    private void updateBottomSheetDragHandle(ItemBottomSheetDragHandleView dragHandle, InjectAttributeHandler handler) {
+        String tint = handler.getAttributeValueOf("tint");
+        if (tint.isEmpty()) {
+            tint = handler.getAttributeValueOf("backgroundTint");
+        }
+        Integer resolvedTint = tint.isEmpty() ? null : resolveAttrColor(tint, 0);
+        dragHandle.applyTint(resolvedTint);
     }
 
     private void updateMaterialButton(ItemMaterialButton materialButton, ViewBean viewBean, InjectAttributeHandler handler) {
